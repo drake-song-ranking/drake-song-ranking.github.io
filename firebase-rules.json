@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "v1": {
+      "runs": {
+        ".read": true,
+        "$id": {
+          ".write": "!data.exists() && newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[0-9a-z.]+$/)"
+        }
+      }
+    }
+  }
+}

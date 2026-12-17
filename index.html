@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drake song bracket</title>
+<meta name="claude:search" content="A bracket game for ranking Drake songs. Each bracket draws 64 random songs from his albums, mixtapes, collab albums and singles, and you pick a winner in head-to-head matchups until one champion is left. Every pick feeds a shared ranking of the whole catalog, calculated with a Bradley-Terry (Elo-style) rating. Black and gold look with a full bracket view. Also known as a song tournament or March Madness style music bracket.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Bodoni+Moda:ital,opsz,wght@1,6..96,400..700&display=swap" rel="stylesheet">
+<style>
+/* Plan: black and gold. Warm white type on black; gold is kept for the thing that wins:
+   the headline, the song you pick, the champion. Album hues survive only as small dots. */
+:root{
+  color-scheme:dark;
+  --ink:#f4eedd; --ink-soft:#a89f8b; --wall:#0c0b09; --card:#17150f; --panel:#1a1711; --line:rgba(244,238,221,.17);
+  --gold:#e2b23c; --gold-deep:#a97a12; --on-gold:#0c0b09;
+  --display:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --body:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --serif:"Bodoni Moda","Didot","Bodoni MT",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--wall);color:var(--ink);font:400 1rem/1.5 var(--body);-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 1.5rem;border-radius:999px;border:2px solid var(--gold);background:var(--gold);color:var(--on-gold);font-weight:650;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border-color:rgba(244,238,221,.55)}
+.btn.small{min-height:38px;padding:0 1rem;font-size:.92rem}
+.btn:hover{filter:brightness(1.1)}.btn.ghost:hover{background:rgba(244,238,221,.1);filter:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ───────────── Home ───────────── -->
+<style>
+#home{min-height:100%;background:radial-gradient(70% 90% at 0% 0%,rgba(226,178,60,.17),transparent 60%),var(--wall)}
+.home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);min-height:100vh;min-height:100dvh}
+.hero{display:flex;flex-direction:column;padding:clamp(20px,4vw,44px) clamp(16px,5vw,64px) clamp(20px,3vw,36px)}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:clamp(32px,7vw,90px)}
+.wordmark{font:italic 500 1.25rem/1 var(--serif)}
+.hero h1{font:820 3rem/.88 var(--display);font-size:clamp(2.8rem,8.4vw,8.25rem);font-stretch:62%;letter-spacing:-.015em;margin:0;max-width:11ch;text-wrap:balance;color:var(--gold)}
+.hero p{max-width:46ch;font-size:clamp(1.05rem,1.6vw,1.25rem);margin:1.6rem 0 2rem}
+.hero-actions{display:flex;flex-wrap:wrap;gap:.75rem}
+.hero .foot{margin:auto 0 0;padding-top:2.5rem;font-size:.82rem;color:var(--ink-soft);max-width:70ch}
+.panel{display:flex;flex-direction:column;gap:.9rem;min-height:0;position:sticky;top:0;height:100vh;height:100dvh;padding:clamp(16px,2vw,24px);background:var(--card);border-left:1px solid var(--line)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+.panel-head h2{font:italic 600 1.6rem/1 var(--serif);margin:0}
+.meters{display:grid;gap:.7rem}
+.meter-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-weight:600;font-size:.88rem}
+.meter-head span:last-child{font-variant-numeric:tabular-nums}
+.meter-track{height:8px;border-radius:999px;background:rgba(244,238,221,.13);overflow:hidden;margin-top:.35rem}
+.meter-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--gold-deep),var(--gold));transition:width .6s ease}
+.status{font-size:.88rem;color:var(--ink-soft);margin:0}
+.note{font-size:.82rem;color:var(--ink-soft);margin:0}
+.hl{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow:auto;border-top:1.5px solid var(--gold);cursor:pointer}
+.hl li{display:grid;grid-template-columns:2rem 10px minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.5rem .35rem;border-bottom:1px solid var(--line)}
+.hl:hover li{background:rgba(244,238,221,.035)}
+.hl .n{font:780 1.05rem/1 var(--display);font-stretch:68%;font-variant-numeric:tabular-nums}
+.hl i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,hsl(var(--h1) 88% 70%),hsl(var(--h2) 82% 62%))}
+.hl b,.hl small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hl b{font-weight:650;font-size:.95rem}
+.hl small{color:var(--ink-soft);font-size:.8rem}
+.hl .r{font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}
+.hl li.top b{color:var(--gold)}
+.hl li.empty{display:block;color:var(--ink-soft);padding:1rem .35rem;border:0}
+@media (max-width:900px){.home-grid{grid-template-columns:1fr;min-height:0}.panel{position:static;height:auto;border-left:0;border-top:1px solid var(--line)}.hl{flex:none;max-height:70vh}}
+</style>
+<main id="home" class="screen">
+  <div class="home-grid">
+    <header class="hero">
+      <div class="hero-top"><span class="wordmark">Drake song bracket</span></div>
+      <h1>Which Drake song is your favorite?</h1>
+      <p>You get 64 songs drawn at random from his <span class="n-songs">361</span>-song catalog. Pick your favorite in each head-to-head until a single song is left standing.</p>
+      <div class="hero-actions">
+        <button class="btn" id="btn-start" type="button">Start a bracket</button>
+        <button class="btn ghost" id="btn-new" type="button" hidden>Start a new one instead</button>
+        <a class="btn ghost" id="btn-spotify" href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener">Log in to Spotify to listen</a>
+      </div>
+      <p class="foot">A fan project, not affiliated with Drake, OVO Sound or Spotify. The catalog covers his albums, mixtapes, EPs, collab albums and lead singles on Spotify through December 2026. Guest features on other artists' songs are left out.</p>
+    </header>
+    <aside class="panel" aria-labelledby="panel-h">
+      <div class="panel-head">
+        <h2 id="panel-h">Song ranking</h2>
+        <a class="btn ghost small" id="btn-ranking" href="#ranking" hidden>Expand</a>
+      </div>
+      <div class="meters">
+        <div>
+          <div class="meter-head"><span>Songs voted on</span><span id="m-songs-n">loading</span></div>
+          <div class="meter-track"><div class="meter-fill" id="m-songs"></div></div>
+        </div>
+        <div>
+          <div class="meter-head"><span>Votes cast</span><span id="m-votes-n">loading</span></div>
+          <div class="meter-track"><div class="meter-fill" id="m-votes"></div></div>
+        </div>
+      </div>
+      <p class="status" id="rank-status">Checking the vote count.</p>
+      <ol class="hl" id="home-list" aria-label="Current song ranking"><li class="empty">Loading the ranking.</li></ol>
+      <p class="note" id="mode-note" hidden></p>
+    </aside>
+  </div>
+</main>
+
+<!-- ───────────── Matchup ───────────── -->
+<style>
+#play{height:100%;display:flex;flex-direction:column;background:var(--wall)}
+.play-bar{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding:10px clamp(12px,3vw,28px);background:var(--wall);border-bottom:1px solid var(--line)}
+.round{display:flex;align-items:baseline;gap:.75rem;flex-wrap:wrap}
+.round b{font:italic 600 clamp(1.25rem,2.6vw,1.7rem)/1.1 var(--serif)}
+.round span{color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.play-tools{display:flex;gap:.5rem;flex-wrap:wrap}
+.duel{flex:1;display:flex;min-height:0;position:relative}
+.side{container-type:inline-size;flex:1 1 0;min-width:0;min-height:0;position:relative;display:flex;background-color:var(--wall);transition:flex-grow .42s cubic-bezier(.2,.8,.2,1),background-color .25s,color .25s,opacity .42s}
+.side.b{background-color:var(--panel)}
+.side.won{flex-grow:1.8;background-color:var(--gold);color:var(--on-gold)}
+.side.won .album,.side.won .listen{color:var(--on-gold)}
+.side.lost{opacity:.35}
+.pick{all:unset;box-sizing:border-box;flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:.6rem;padding:clamp(20px,5vw,72px);padding-bottom:clamp(56px,8vw,96px)}
+.pick:focus-visible{outline:3px solid var(--ink);outline-offset:-12px}
+.pick .title{font:820 2.6rem/.92 var(--display);font-size:clamp(1.7rem,calc(var(--fit,13)*1cqi),6rem);font-stretch:62%;letter-spacing:-.012em;text-wrap:balance;overflow-wrap:anywhere}
+.pick:hover .title,.pick:focus-visible .title{color:var(--gold)}
+.side.won .pick .title{color:var(--on-gold)}
+.pick .feat{font-size:clamp(.95rem,1.5vw,1.15rem);font-weight:500}
+.pick .album{font:italic 500 clamp(1.1rem,2.1vw,1.6rem)/1.2 var(--serif);color:var(--gold)}
+.listen{position:absolute;left:clamp(20px,5vw,72px);bottom:clamp(16px,2.5vw,28px);font-size:.9rem;font-weight:600}
+.vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--on-gold);display:grid;place-items:center;font:italic 600 1.5rem/1 var(--serif);pointer-events:none;transition:opacity .2s}
+.duel.picked .vs{opacity:0}
+.play-foot{background:var(--wall);border-top:1px solid var(--line);padding:8px clamp(12px,3vw,28px) 10px;display:flex;align-items:center;gap:1rem;font-size:.88rem;color:var(--ink-soft)}
+.play-foot .meter-track{flex:1;height:8px;margin:0}
+.play-foot span{font-variant-numeric:tabular-nums;white-space:nowrap}
+#save-note{color:#ff8f8f;font-weight:600}
+@media (max-width:700px){.duel{flex-direction:column}.pick{padding-bottom:52px}.vs{width:52px;height:52px;font-size:1.25rem}}
+</style>
+<section id="play" class="screen" hidden aria-label="Matchup">
+  <div class="play-bar">
+    <div class="round"><b id="round-name">Round of 64</b><span id="round-count">Match 1 of 32</span></div>
+    <div class="play-tools">
+      <button class="btn ghost small" id="btn-quit" type="button">Home</button>
+      <button class="btn ghost small" id="btn-undo" type="button">Undo last pick</button>
+      <button class="btn small" id="btn-bracket" type="button">View bracket</button>
+    </div>
+  </div>
+  <div class="duel" id="duel">
+    <div class="side a" id="side-a">
+      <button class="pick" type="button" data-side="0"><span class="title"></span><span class="feat"></span><span class="album"></span></button>
+      <a class="listen" target="_blank" rel="noopener">Open in Spotify</a>
+    </div>
+    <div class="side b" id="side-b">
+      <button class="pick" type="button" data-side="1"><span class="title"></span><span class="feat"></span><span class="album"></span></button>
+      <a class="listen" target="_blank" rel="noopener">Open in Spotify</a>
+    </div>
+    <div class="vs" aria-hidden="true">vs</div>
+  </div>
+  <div class="play-foot">
+    <span id="pick-count">0 of 63 picks</span>
+    <div class="meter-track"><div class="meter-fill" id="pick-bar"></div></div>
+    <span id="save-note" hidden></span>
+  </div>
+</section>
+
+<!-- ───────────── Champion ───────────── -->
+<style>
+#done{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:1.25rem;padding:clamp(24px,6vw,80px);background:radial-gradient(90% 120% at 100% 0%,rgba(226,178,60,.24),transparent 60%),var(--wall)}
+#done .lead{font:italic 500 clamp(1.3rem,2.6vw,1.9rem)/1.1 var(--serif);margin:0}
+#done h2{color:var(--gold)}
+#done h2{font:820 3rem/.88 var(--display);font-size:clamp(2.2rem,calc(var(--fit,11)*1vw),9rem);font-stretch:62%;letter-spacing:-.015em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+#done .sub{font-size:1.1rem;margin:0;max-width:60ch}
+</style>
+<section id="done" class="screen" hidden aria-label="Your top song">
+  <p class="lead">Your top song</p>
+  <h2 id="champ-title"></h2>
+  <p class="sub" id="champ-sub"></p>
+  <div class="hero-actions">
+    <button class="btn" id="btn-again" type="button">Start another bracket</button>
+    <button class="btn ghost" id="btn-bracket2" type="button">View your bracket</button>
+    <a class="btn ghost" id="btn-done-ranking" href="#ranking" hidden>View the full ranking</a>
+    <a class="btn ghost" id="btn-done-home" href="#">Home</a>
+  </div>
+</section>
+
+<!-- ───────────── Bracket overlay ───────────── -->
+<style>
+#bracket{position:fixed;inset:0;z-index:10;background:var(--wall);display:flex;flex-direction:column}
+.bk-bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:10px clamp(12px,3vw,28px);border-bottom:1px solid var(--line)}
+.bk-bar h2{font:italic 600 1.5rem/1 var(--serif);margin:0}
+.bk-tools{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+.bk-tools .btn.zoom{min-width:38px;padding:0 .7rem;font-size:1.15rem;line-height:1}
+#bk-zoom{min-width:3.2rem;text-align:center;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--ink-soft)}
+.bk-scroll{flex:1;overflow:auto;padding:0 clamp(8px,2vw,20px) 24px;touch-action:pan-x pan-y}
+.bk{display:flex;width:max-content;min-height:1130px;margin:0 auto}
+.bk-round{display:flex;flex-direction:column;width:184px}
+.bk-round h3{position:sticky;top:0;z-index:1;background:var(--wall);margin:0;padding:12px 14px 10px;font:650 .95rem/1 var(--body)}
+.bk-round.right h3{text-align:right}.bk-round.center h3{text-align:center}
+.bk-slots{flex:1;display:flex;flex-direction:column}
+.bk-pair{flex:1;display:flex;flex-direction:column;position:relative}
+.bk-pair::after{content:"";position:absolute;right:0;top:25%;bottom:25%;width:13px;border:1.5px solid var(--line);border-left:0;border-radius:0 5px 5px 0}
+.right .bk-pair::after{right:auto;left:0;border:1.5px solid var(--line);border-right:0;border-radius:5px 0 0 5px}
+.bk-slot{flex:1;display:flex;align-items:center;position:relative;padding:3px 14px}
+.inner .bk-slot::before,.center .bk-slot::before,.center .bk-slot::after,.bk-slot.out::after{content:"";position:absolute;top:50%;width:14px;border-top:1.5px solid var(--line)}
+.inner .bk-slot::before,.center .bk-slot::before{left:0}
+.right.inner .bk-slot::before{left:auto;right:0}
+.center .bk-slot::after,.left .bk-slot.out::after{right:0}
+.right .bk-slot.out::after{left:0}
+.bk-final{position:relative;width:100%}
+.bk-champ{position:absolute;left:0;right:0;bottom:calc(100% + 22px);text-align:center}
+.bk-champ p{margin:0 0 8px;font:italic 600 1.15rem/1 var(--serif);color:var(--gold)}
+.bk-match{width:100%;border:1.5px solid var(--line);border-radius:7px;background:var(--card);overflow:hidden;font-size:.84rem;line-height:1.2}
+.bk-match.now{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.bk-row{display:flex;align-items:center;gap:7px;padding:5px 8px;min-height:27px}
+.bk-row+.bk-row{border-top:1px solid var(--line)}
+.bk-row i{flex:none;width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,hsl(var(--h1) 88% 70%),hsl(var(--h2) 82% 62%))}
+.bk-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-row.win{font-weight:700;color:var(--gold);background:rgba(226,178,60,.14)}
+.bk-row.lose{color:var(--ink-soft);text-decoration:line-through;text-decoration-color:rgba(244,238,221,.35)}
+.bk-row.tbd{color:rgba(244,238,221,.32)}
+</style>
+<section id="bracket" hidden role="dialog" aria-modal="true" aria-labelledby="bk-h">
+  <div class="bk-bar">
+    <h2 id="bk-h">Your bracket</h2>
+    <div class="bk-tools">
+      <button class="btn ghost small zoom" id="btn-zoom-out" type="button" aria-label="Zoom out">&minus;</button>
+      <span id="bk-zoom" aria-live="polite">100%</span>
+      <button class="btn ghost small zoom" id="btn-zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button class="btn ghost small" id="btn-zoom-fit" type="button">Fit to screen</button>
+      <button class="btn small" id="btn-bk-close" type="button">Back to the matchup</button>
+    </div>
+  </div>
+  <div class="bk-scroll" id="bk-scroll" tabindex="0"><div class="bk" id="bk"></div></div>
+</section>
+
+<!-- ───────────── Bracket type ───────────── -->
+<style>
+#choose{position:fixed;inset:0;z-index:20;background:rgba(12,11,9,.9);display:grid;place-items:center;padding:16px;overflow:auto}
+.choose-box{width:min(760px,100%);display:grid;gap:1.25rem}
+.choose-box h2{font:820 clamp(2.4rem,7vw,4.5rem)/.9 var(--display);font-stretch:62%;margin:0;color:var(--gold)}
+.choose-opts{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.opt{display:grid;gap:.6rem;align-content:start;text-align:left;padding:1.4rem;min-height:170px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer}
+.opt b{font:800 clamp(1.5rem,3.4vw,2.1rem)/1 var(--display);font-stretch:66%}
+.opt span{color:var(--ink-soft)}
+.opt:hover:not(:disabled),.opt:focus-visible{border-color:var(--gold)}
+.opt:hover:not(:disabled) b{color:var(--gold)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.choose-box .btn{justify-self:start}
+@media (max-width:600px){.choose-opts{grid-template-columns:1fr}.opt{min-height:0}}
+</style>
+<section id="choose" hidden role="dialog" aria-modal="true" aria-labelledby="choose-h">
+  <div class="choose-box">
+    <h2 id="choose-h">Which 64 songs?</h2>
+    <div class="choose-opts">
+      <button class="opt" id="opt-top" type="button"><b>Top 64 fan-rated</b><span id="opt-top-sub">The 64 highest-rated songs in the ranking right now, seeded 1 to 64.</span></button>
+      <button class="opt" id="opt-random" type="button"><b>Random 64</b><span>64 songs drawn at random from the whole catalog.</span></button>
+    </div>
+    <button class="btn ghost small" id="btn-choose-cancel" type="button">Cancel</button>
+  </div>
+</section>
+
+<!-- ───────────── Ranking ───────────── -->
+<style>
+#ranking{padding:clamp(20px,4vw,44px) clamp(16px,5vw,64px) 64px;max-width:1100px;margin:0 auto}
+.rk-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:clamp(20px,4vw,40px)}
+#ranking h1{font:820 clamp(2.4rem,7vw,5rem)/.9 var(--display);font-stretch:62%;letter-spacing:-.012em;margin:0 0 1.5rem}
+.rk-intro{max-width:64ch;color:var(--ink-soft);margin:0 0 1.5rem}
+.rk-banner{background:rgba(226,178,60,.14);border:1px solid var(--gold-deep);border-radius:10px;padding:.7rem 1rem;font-weight:600;margin:0 0 1.25rem}
+.rk-filters{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem}
+.rk-filters label{display:grid;gap:.25rem;font-size:.85rem;font-weight:600}
+.rk-filters input,.rk-filters select{min-height:42px;padding:0 .8rem;border:1.5px solid var(--line);border-radius:8px;background:var(--card);min-width:min(260px,70vw)}
+.rk-list{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--gold)}
+.rk-row{display:grid;grid-template-columns:3.2rem 14px minmax(0,1fr) 5.5rem 6.5rem;gap:.75rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.rk-head{font-size:.82rem;font-weight:650;color:var(--ink-soft);border-bottom:1px solid var(--line)}
+.rk-num{font:780 1.35rem/1 var(--display);font-stretch:68%;font-variant-numeric:tabular-nums}
+.rk-row i{width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,hsl(var(--h1) 88% 70%),hsl(var(--h2) 82% 62%))}
+.rk-song b{display:block;font-weight:680;overflow-wrap:anywhere}
+.rk-song small{color:var(--ink-soft);font-size:.86rem}
+.rk-rate,.rk-rec{text-align:right;font-variant-numeric:tabular-nums}
+.rk-rate{font-weight:700}
+.rk-rec{color:var(--ink-soft);font-size:.92rem}
+.rk-row.top .rk-song b{font:800 clamp(1.4rem,3.4vw,2.1rem)/1 var(--display);font-stretch:66%;color:var(--gold)}
+.rk-row.thin .rk-rate::after{content:"*";color:var(--ink-soft)}
+.rk-empty{padding:2rem 0;color:var(--ink-soft)}
+@media (max-width:560px){.rk-row{grid-template-columns:2.2rem 12px minmax(0,1fr) 3.2rem 3.4rem;gap:.5rem}.rk-num{font-size:1.1rem}}
+</style>
+<section id="ranking" class="screen" hidden aria-labelledby="rk-h">
+  <div class="rk-top">
+    <span class="wordmark">Drake song bracket</span>
+    <div class="hero-actions"><a class="btn ghost small" href="#">Home</a><button class="btn small" id="btn-rk-start" type="button">Start a bracket</button></div>
+  </div>
+  <h1 id="rk-h">Every Drake song, ranked</h1>
+  <p class="rk-intro" id="rk-intro"></p>
+  <p class="rk-banner" id="rk-banner" hidden></p>
+  <div id="rk-body">
+    <div class="rk-filters">
+      <label for="rk-search">Search songs<input id="rk-search" type="search" placeholder="Song or guest artist" autocomplete="off"></label>
+      <label for="rk-album">Album<select id="rk-album"><option value="">All releases</option></select></label>
+    </div>
+    <div class="rk-row rk-head" aria-hidden="true"><span>Rank</span><span></span><span>Song</span><span class="rk-rate">Rating</span><span class="rk-rec">Times at #1</span></div>
+    <ol class="rk-list" id="rk-list"></ol>
+    <p class="note">* Fewer than 3 matchups so far, so this rating is still rough.</p>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* ───────────── Settings ───────────── */
+const MIN_VOTES = 750;        // votes needed (on top of every song being voted on) before the ranking opens
+const PREVIEW_WHILE_LOCKED = true;   // show the ranking to everyone before it unlocks; set to false to hide it until then
+// Public vote database (Firebase Realtime Database). Paste its URL here, for example
+// "https://your-project-default-rtdb.firebaseio.com". Left empty, votes stay in each visitor's own browser.
+const FIREBASE_DB_URL = "https://drake-song-ranking-default-rtdb.firebaseio.com";
+const FIELD = 64;             // songs per bracket
+const PRIOR = 1;              // each song starts with 1 imaginary win and 1 imaginary loss against an average song
+const ROUNDS = ["Round of 64","Round of 32","Sweet 16","Elite 8","Final Four","Final"];
+
+/* ───────────── Catalog ─────────────
+   A song's position in this list is its permanent id in the saved votes.
+   Never reorder or delete entries. Add new releases as a new block at the END.
+   To take a song out of play, put "!" in front of its title (as with the guest-only album tracks below). */
+const ALBUMS = {
+  sfg:["So Far Gone",2009,350,22], sfe:["So Far Gone (EP)",2009,350,22], tml:["Thank Me Later",2010,8,34],
+  tc:["Take Care",2011,40,22], nwts:["Nothing Was the Same",2013,198,216],
+  iyr:["If You're Reading This It's Too Late",2015,74,112], wat:["What a Time to Be Alive",2015,184,246],
+  vw:["Views",2016,214,266], ml:["More Life",2017,28,350], sc:["Scorpion",2018,256,300],
+  cp:["Care Package",2019,164,196], dl:["Dark Lane Demo Tapes",2020,340,282],
+  clb:["Certified Lover Boy",2021,322,18], hn:["Honestly, Nevermind",2022,276,190],
+  hl:["Her Loss",2022,30,56], fatd:["For All the Dogs",2023,96,150],
+  sss:["$ome $exy $ongs 4 U",2025,226,300], ice:["Iceman",2026,190,226],
+  moh:["Maid of Honour",2026,336,10], hab:["Habibti",2026,44,100],
+  sh:["Scary Hours",2018,0,330], bw:["The Best in the World Pack",2019,46,14],
+  sh2:["Scary Hours 2",2021,16,344], gig:["100 Gigs",2024,130,180], sg:["Single",0,52,330]
+};
+const CATALOG = [
+ ["sfg",["Lust for Life","Houstatlantavegas","Successful|feat. Trey Songz & Lil Wayne","Let's Call It Off|feat. Peter Bjorn and John","November 18th","Ignant Shit|feat. Lil Wayne","A Night Off|feat. Lloyd","Say What's Real","Little Bit|feat. Lykke Li","Best I Ever Had","Unstoppable|feat. Santigold & Lil Wayne","Uptown|feat. Bun B & Lil Wayne","Sooner Than Later","Bria's Interlude|feat. Omarion","The Calm","Outro|feat. Chilly Gonzales","Brand New","Congratulations"]],
+ ["sfe",["I'm Goin' In|feat. Lil Wayne & Jeezy","Fear"]],
+ ["tml",["Fireworks|feat. Alicia Keys","Karaoke","The Resistance","Over","Show Me a Good Time","Up All Night|feat. Nicki Minaj","Fancy|feat. T.I. & Swizz Beatz","Shut It Down|feat. The-Dream","Unforgettable|feat. Jeezy","Light Up|feat. JAY-Z","Miss Me|feat. Lil Wayne","Cece's Interlude","Find Your Love","Thank Me Now","9AM in Dallas"]],
+ ["tc",["Over My Dead Body","Shot for Me","Headlines","Crew Love|feat. The Weeknd","Take Care|feat. Rihanna","Marvins Room","!Buried Alive Interlude|feat. Kendrick Lamar","Under Ground Kings","We'll Be Fine|feat. Birdman","Make Me Proud|feat. Nicki Minaj","Lord Knows|feat. Rick Ross","Cameras / Good Ones Go Interlude","Doing It Wrong","The Real Her|feat. Lil Wayne & André 3000","Look What You've Done","HYFR (Hell Ya Fucking Right)|feat. Lil Wayne","Practice","The Ride","The Motto|feat. Lil Wayne","Hate Sleeping Alone"]],
+ ["nwts",["Tuscan Leather","Furthest Thing","Started From the Bottom","Wu-Tang Forever","Own It","Worst Behavior","From Time|feat. Jhené Aiko","Hold On, We're Going Home|feat. Majid Jordan","Connect","The Language","305 to My City|feat. Detail","Too Much|feat. Sampha","Pound Cake / Paris Morton Music 2|feat. JAY-Z","Come Thru","All Me|feat. 2 Chainz & Big Sean"]],
+ ["iyr",["Legend","Energy","10 Bands","Know Yourself","No Tellin'","Madonna","6 God","Star67","Preach|feat. PARTYNEXTDOOR","!Wednesday Night Interlude|feat. PARTYNEXTDOOR","Used To|feat. Lil Wayne","6 Man","Now & Forever","Company|feat. Travis Scott","You & The 6","Jungle","6PM in New York"]],
+ ["wat",["Digital Dash|with Future","Big Rings|with Future","Live From the Gutter|with Future","Diamonds Dancing|with Future","Scholarships|with Future","Plastic Bag|with Future","I'm the Plug|with Future","Change Locations|with Future","Jumpman|with Future","!Jersey|Future solo track","30 for 30 Freestyle"]],
+ ["vw",["Keep the Family Close","9","U With Me?","Feel No Ways","Hype","Weston Road Flows","Redemption","With You|feat. PARTYNEXTDOOR","Faithful|feat. Pimp C & dvsn","Still Here","Controlla","One Dance|feat. Wizkid & Kyla","Grammys|feat. Future","Childs Play","Pop Style","Too Good|feat. Rihanna","!Summers Over Interlude|feat. Majid Jordan","Fire & Desire","Views","Hotline Bling"]],
+ ["ml",["Free Smoke","No Long Talk|feat. Giggs","Passionfruit","Jorja Interlude","Get It Together|feat. Black Coffee & Jorja Smith","Madiba Riddim","Blem","!4422|feat. Sampha","Gyalchester","!Skepta Interlude|feat. Skepta","Portland|feat. Quavo & Travis Scott","Sacrifices|feat. 2 Chainz & Young Thug","Nothings Into Somethings","Teenage Fever","KMT|feat. Giggs","Lose You","Can't Have Everything","Glow|feat. Kanye West","Since Way Back|feat. PARTYNEXTDOOR","Fake Love","Ice Melts|feat. Young Thug","Do Not Disturb"]],
+ ["sc",["Survival","Nonstop","Elevate","Emotionless","God's Plan","I'm Upset","8 Out of 10","Mob Ties","Can't Take a Joke","Sandra's Rose","Talk Up|feat. JAY-Z","Is There More","Peak","Summer Games","Jaded","Nice for What","Finesse","Ratchet Happy Birthday","That's How You Feel","Blue Tint","In My Feelings","Don't Matter to Me|with Michael Jackson","After Dark|feat. Static Major & Ty Dolla $ign","Final Fantasy","March 14"]],
+ ["cp",["Dreams Money Can Buy","The Motion","How Bout Now","Trust Issues","Days in the East","Draft Day","4PM in Calabasas","5AM in Toronto","I Get Lonely","My Side","Jodeci Freestyle|feat. J. Cole","Club Paradise","Free Spirit|feat. Rick Ross","Heat of the Moment","Girls Love Beyoncé|feat. James Fauntleroy","Paris Morton Music","Can I"]],
+ ["dl",["Deep Pockets","When to Say When","Chicago Freestyle|feat. Giveon","Not You Too|feat. Chris Brown","Toosie Slide","Desires|with Future","Time Flies","Landed","D4L|with Future & Young Thug","Pain 1993|feat. Playboi Carti","Losses","From Florida With Love","Demons|feat. Fivio Foreign & Sosa Geek","War"]],
+ ["clb",["Champagne Poetry","Papi's Home","Girls Want Girls|feat. Lil Baby","In the Bible|feat. Lil Durk & Giveon","Love All|feat. JAY-Z","Fair Trade|feat. Travis Scott","Way 2 Sexy|feat. Future & Young Thug","TSU","N 2 Deep|feat. Future","Pipe Down","!Yebba's Heartbreak|feat. Yebba","No Friends in the Industry","Knife Talk|feat. 21 Savage & Project Pat","7am on Bridle Path","Race My Mind","Fountains|feat. Tems","Get Along Better|feat. Ty Dolla $ign","You Only Live Twice|feat. Lil Wayne & Rick Ross","IMY2|feat. Kid Cudi","Fucking Fans","The Remorse"]],
+ ["hn",["Intro","Falling Back","Texts Go Green","Currents","A Keeper","Calling My Name","Sticky","Massive","Flight's Booked","Overdrive","Down Hill","Tie That Binds","Liability","Jimmy Cooks|feat. 21 Savage"]],
+ ["hl",["Rich Flex|with 21 Savage","Major Distribution|with 21 Savage","On BS|with 21 Savage","BackOutsideBoyz","Privileged Rappers|with 21 Savage","Spin Bout U|with 21 Savage","Hours in Silence|with 21 Savage","Treacherous Twins|with 21 Savage","Circo Loco|with 21 Savage","Pussy & Millions|with 21 Savage, feat. Travis Scott","Broke Boys|with 21 Savage","Middle of the Ocean","Jumbotron Shit Poppin","More M's|with 21 Savage","!3AM on Glenwood|21 Savage solo track","I Guess It's Fuck Me"]],
+ ["fatd",["Virginia Beach","Amen|feat. Teezo Touchdown","Calling for You|feat. 21 Savage","Fear of Heights","Daylight","First Person Shooter|feat. J. Cole","IDGAF|feat. Yeat","7969 Santa","Slime You Out|feat. SZA","Bahamas Promises","Tried Our Best","!Screw the World (Interlude)","Drew a Picasso","Members Only|feat. PARTYNEXTDOOR","What Would Pluto Do","All the Parties|feat. Chief Keef","8am in Charlotte","BBL Love (Interlude)","Gently|feat. Bad Bunny","Rich Baby Daddy|feat. Sexyy Red & SZA","Another Late Night|feat. Lil Yachty","Away From Home","Polar Opposites","Red Button","Stories About My Brother","The Shoe Fits","Wick Man","Evil Ways|feat. J. Cole","You Broke My Heart"]],
+ ["sss",["CN Tower|with PARTYNEXTDOOR","Moth Balls|with PARTYNEXTDOOR","Something About You|with PARTYNEXTDOOR","Crying in Chanel","Spider-Man Superman|with PARTYNEXTDOOR","!Deeper|PARTYNEXTDOOR solo track","Small Town Fame","!Pimmie's Dilemma|with Pimmie","Brian Steel","Gimme a Hug","Raining in Houston","Lasers|with PARTYNEXTDOOR","Meet Your Padre|with PARTYNEXTDOOR & Chino Pacas","Nokia","Die Trying|with PARTYNEXTDOOR & Yebba","Somebody Loves Me|with PARTYNEXTDOOR","Celibacy|with PARTYNEXTDOOR","OMW|with PARTYNEXTDOOR","Glorious|with PARTYNEXTDOOR","When He's Gone|with PARTYNEXTDOOR","Greedy|with PARTYNEXTDOOR"]],
+ ["ice",["Make Them Cry","Dust","Whisper My Name","Janice STFU","Ran to Atlanta|feat. Future & Molly Santana","Shabang","Make Them Pay","Burning Bridges","National Treasures","B's on the Table|feat. 21 Savage","What Did I Miss?","Plot Twist","2 Hard 4 the Radio","Make Them Remember","Little Birdie","Don't Worry","Firm Friends","Make Them Know"]],
+ ["moh",["Hoe Phase","Road Trips","Outside Tweaking|feat. Stunna Sandy","Cheetah Print|feat. Sexyy Red","Which One|feat. Central Cee","Amazing Shape|feat. Popcaan","BBW","True Bestie|feat. Iconic Savvy","Where's Your Stuff Interlude","New Bestie","Q&A","Stuck","Goose and the Juice","Princess"]],
+ ["hab",["Rusty Intro","WNBA","Slap the City|feat. Qendresa","High Fives","Hurrr Nor Thurrr|feat. Sexyy Red","I'm Spent|feat. Loe Shimmy","Classic","Gen 5","White Bone","Fortworth|feat. PARTYNEXTDOOR","Prioritizing","Solar Eclipse|feat. Don Toliver","Quebec","Cold Shoulder|feat. Don Toliver & Yebba","Classic Pt. 2"]],
+ ["sh",["Diplomatic Immunity"]],
+ ["bw",["Omertà","Money in the Grave|feat. Rick Ross"]],
+ ["sh2",["What's Next","Wants and Needs|feat. Lil Baby","Lemon Pepper Freestyle|feat. Rick Ross"]],
+ ["gig",["It's Up|feat. Young Thug & 21 Savage","Blue Green Red","Housekeeping Knows|feat. Latto","Circadian Rhythm","No Face"]],
+ ["sg",["Forever|with Kanye West, Lil Wayne & Eminem|2009","0 to 100 / The Catch Up||2014","Charged Up||2015","Back to Back||2015","Right Hand||2015","Summer Sixteen||2016","Sneakin'|feat. 21 Savage|2016","Two Birds, One Stone||2016","Signs||2017","Behind Barz||2019","Laugh Now Cry Later|feat. Lil Durk|2020","Search & Rescue||2023","On the Radar Freestyle|with Central Cee|2023","Push Ups||2024","Family Matters||2024","The Heart Part 6||2024","Dog House|feat. Julia Wolf & Yeat|2025"]]
+];
+// Spotify track ids, one per song in catalog order. A blank means the page falls back to a Spotify search link.
+const SPOTIFY = "1v24T2ug4TlssYZvI3aL4O,3XLSlQLJf3Ut0zvMUxnF1h,6NwhtCYkfwWlcR62Ac4E7y,4FDSPGncHRpr6yB8DD4CtI,0JaVdpmiex2EP7bBzyKVTa,2hcohLIysMxofYziluXCoX,3lkkkYc1wBj5l3FVlpqvP6,7mPoCVGP752A5DtHf1SKkM,524wvipGqxPKYWxkjf9y46,1GxHeBvQ9935Dd3cSfsfBa,2TWSilrWcTrgVKcP8kfEfg,0q7LGcVSpsIoSbjChtZ8lI,43iKgGbmfqPLh3mxUlospI,4i3GraNMzBKze1WsVl38DS,6MlGqWzDiLkZ0vmAEsisEk,,4XTXamS1g4g93jPxyuFJJ6,3SnXwQUrvSacFziUYXTNKY,5aooThgj87ID0vgiyvcjPM,5WfBl43XUcWng7OnB8LKNW,4pUUhsc8fmZqnsPaOSU5CP,3bnVNMCk5FJulcpS7aXJbY,31FWGQxshq14SCZvvyHae1,1EoHEkVcysf4WVDx6r9WzQ,1G0JddH0MHVg4VE03vheBm,55YHftnlehUQQJoTSLKCxj,238Sekyg7DyN2XDm0z4oWY,4BDgGQXx7jO2JgC7bpFsIv,0XhOgqDKTQJhGfD1WBuTdC,23Cx5Jv0bsCMoUnoygy5jy,53VIWPPMz9S7ob0D8JxF9N,147TR5QZzxTnnwqltaRi4N,18PSaTJMLkFNWnW0NWdOAW,5Us8wh9hCAQ8Uq1ast5CWz,,2Gnsof1hvZzjE1xdLRpjtf,6Z01gUquJsjJC67uNWm6P0,6LxSe8YmdPxy095Ux6znaQ,0V4l4GQhgnWQGtCWpvA7va,124NFj84ppZ5pAxTuVQYCQ,047fCsbO4NdmwCBn8pcUXl,1ZyudLFv35SRvY5SvTZqJx,1D9XLqQp2YYiOxrr5KLb8K,7udsBKuqnJ5csWTAkR0vEI,7yfg0Eer6UZZt5tZ1XdsWz,1QBwk6GTCxVdC2hoSw9tlM,2FbGlEPAjNhWvrVvlentVq,4eSGSqP2TZvvX0kadZZttM,74atKkOasLOVzvqB6mYgga,7t1lBIr3WIEtqQEOdZFMUf,0m1KYWlT6LhFRBDVq9UNx4,0jF2AdhsalO1L7KkhK4LE5,4xRxYWgAtL6pzRz94GlZlA,4Kz4RdRCceaA9VgTqBhBfa,,69gz9onZQNVw55cMQsaYii,6s64FyS9n0XYbGMLH3LOWU,3dgQqOiQ9fCKVhNOedd2lf,1HnhCD1u0c4dHSMazmWGyM,3EJ9ZuqkL1kwgouugqsLu8,3X37NtwadSS0RM20dh2IgP,2WC4sK0ryyysQhtDok9Ytr,6jdOi5U5LBzQrc4c1VT983,1Sj81sMg37Hd4omn7Ow2qR,5dHpbFmZjWucrol0M7aNGU,5wTRsfZKeaQnQn8JeW8QYQ,5LnXWeA9tuWKI2C1H74iiJ,4RI9eX7jNcdaQOJifn7t6z,5Ggfa9cpkpfp5D6Rg0Yyw1,5ngydCLbzCEdtu8SEOXhPU,1ID1QFSNNxi0hiZCNcwjUC,79XrkTOfV1AqySNjVlygpW,12d5QFwzh60IIHlsSnAvps,5InOp6q2vvx0fShv3bzFLZ,2durxb17bXcmQJHSt8JAdO,4v7SAP4KD96BFLWiCd1vF0,3a8tAZFJxlmBwOtrf5L1oC,2mmUoyPxzbxehpfm1TpTRK,1OHoBC4icbuNhpSxP400sv,6oLHyWvmk6bKrA91EIYZBp,63p3Slj0shAFP0Q7dQetj5,4kdfjhj9xNkYU0R8xlDy8k,4zLOwx1yRJXWkHKt1XzF1p,6ImxYXeLDQPIv4qo7bMhSk,2YaDRtIlQiZ5WDDB2YuEOC,7JXZq0JgG2zTrSOAgY8VMC,5mZJwWdxAOR4xUvSGZvvMU,0GR7iJLhj80KD5LkA14ZRn,7jslhIiELQkgW9IHeYNOWE,2uTG00P1DkhB97pdITkl2O,2AGottAzfC8bHzF7kEJ3Wa,0B5OTb36fzLayn6XQHg5A1,76kyKtPLsFbQkdQ86QrkF4,6bqtKURdSWkInAJHDkuaL0,4gowy3WT6D1yhMLgRBlf9C,27GmP9AWRs744SzKcpJsTZ,,1DmnEYXa4WfbdhAPwNzgD8,7sBwAWyXfiIgrYQ8BaJESH,1C7KSXR2GVxknex6I4ANco,03L2AoiRbWhvt7BDMx1jUB,3cjF2OFRmip8spwZYQRKxP,5NFYuqu8V6QXc6mzcLImd6,4PA16FAl8LPmFmOhARawdV,4cRBqWBjuccCowYVHFlXK6,3aJkV6DUTSCqOwVwaBDG9B,2qLcJOLrh6Djda4uLbldSA,433P7tDcIAi6NLnf4Sh6tI,3O8NlPh2LByMU9lSRSHedm,1zi7xx7UVEFkmKfv06H8x0,5e574bhjycX1eH2l4Auage,3NxAG2ni1lLa8RKL6a0INc,5mPSyjLatqB00IkPqRlbTE,3BtuIIrQlkujKPuWF2B85z,3ppVO2tyWRRznNmONvt7Se,4BhGTc3Cgay2U1QcTS7vQe,7MjSipTto9QljYzZnloXOn,0wwPcA6wtMf6HUMpIRdeP7,05KOgYg8PGeJyyWBPi5ja8,6CfrYuD3YRDYdYvH9jNtXY,5mCPDVBb16L4XQwDdbRUpz,13e6f8t7RKXuxZ0JdaaJRG,7y6c07pgjZvtHI9kuMVqk1,76gUmNLXGQVOsGhfcshkFP,2XlHu0HcujBCkWMdIAvrqt,2fkeWbM6iqTw7oGHTYm2lw,6UjfByV1lDLW0SOVQA4NAi,2dfqS3MRtbLZSZA1IL8xY5,2bjwRfXMk4uRgOD9IBYl9h,0xl1w2q4VLojeXp4JfazPL,6MbH1QiphMCPTqVEVC7UYi,6n3HGiq4v35D6eFOSwqYuo,2jTujnt0y344ai1rNOywgr,2Na0z2gfN67Rzf0vp74Wi3,5f5r2N4Lp9WoULWPH9zp2W,28irpKCCK9nn9DZSik2zEx,5JUu0unA8VwhTZ9LkMWUVI,343YBumqHu19cGoGARUTsd,7bJ4mu7MHa3rHiNyKjOoSl,2KvHC9z14GSl4YpkNMX384,2yg9UN4eo5eMVJ7OB4RWj3,0TlLq3lA83rQOYtrqBqSct,3szf2z1Cy1QMrtHrbn8rz9,5Psnhdkyanjpgc2P8A5TSM,6DCZcSspjsKoFjzjrWoCdn,3qN5qMTKyEEmiTZD38BNTT,0zqy3ss4CwD6u4QPksS0nI,7rC5Pl8rQSX4myONQHYPBK,1dUHF4RyMmMTveJ0Rby6Xm,6cblRiEGDRNZgowcm951R3,4ksuI04WMvUnJbHQjgs3L5,1Tnw0ItH1Macok8gblnPPd,11L064movtyopGdLiX4sVg,4HG1YiGBseVKzjyKcmAJen,4c2xt1trwYZpMqPWY35Xi9,3CA9pLiwRIGtUBiMjbZmRw,2WP8G2pdddDmnh1xbfKBOI,4SUwJA3eUVNHExxMPEUhQe,41a7dZcq30Ss5kPMayWRV0,4n1bdaKwynQndm47x5HqWX,2G7V7zsVDxg1yRsu7Ew9RJ,6G8kHiVZ1jW7vHMPVRNZU0,3mvYQKm8h6M5K5h0nVPY9S,44Du2IM1bGY7dicmLfXbUs,09lmraDvzBT3pUQ2rUtJzK,1qyFlfPREPbRcS2BNszdYI,3t8pnImpBpOwxdtYBpKvA9,4n4BflhWjCHIxrI4v7Xt9s,4Wjhj0WjkyECccfHVIgaTq,4czcw3NVLY0of5hTD7OufN,3W3FVHEDetkiRkkGKDmdir,6C9SwoZ5OrxcvkntgA5t8s,0FnxK9FEAQyPJ284QcieNb,3sMC6vfTTSa0mMAPTwzDVD,4alHkxxwAhvoGg3dJCATKV,2xUHiyGeGrWmmfv7NbDTWC,6MR5IBSNfDmiwnrlQpVw4w,18t8ypY0HYaQuGBxg2KdT2,27Tqjd2nMW2mIp6Yk1ovwY,56NDFbD0tCUawnqeU2wcvv,73IE87H0g2MBmdn41lkVto,3e0ZGE7Gp034iLknjQk4QW,3IvMYBE7A3c7to1aEcfFJk,5TCBWmEBrin7etRa4Lswr1,4wVOKKEHUJxHCFFNUWDn0B,3Q4gttWQ6hxqWOa3tHoTNi,466cKvZn1j45IpxDdYZqdA,7eYAHC0RbBF9eaqWzT34Aq,5H4mXWKcicuLKDn4Jy0sK7,3KixNgUEaDtrKJVzdqjU5q,5fHrHoJKfCgBd35zwIBmUK,6Kj17Afjo1OKJYpf5VzCeo,6fLVTVaHWaEfVKfEgbkf4D,0YkUwXxnTkeJBvt5upeEtP,05aZ9sAU1YXndHv0FMi9iW,1I55Ea0zVoSKs6MqW7DQ3i,2HSmyk2qMN8WQjuGhaQgCk,6jy9yJfgCsMHdu2Oz4BGKX,37Nqx7iavZpotJSDXZWbJ3,61S79KIVA4I9FXbnsylEHT,4VCbgIdr8ptegWeJpqLVHH,40iJIUlhi6renaREYGeIDS,0k1WUmIRnG3xU6fvvDVfRG,4s7QLoImIwmPi9L6dq1nVW,34D6FJysnQioVingDKufuf,11pEKMLmavDu8fxOB5QjbQ,1PDP7mLiAMwhfmgIwzhOm2,2tUL6dZf1mywCj5WvCPZw6,2BcMwX1MPV6ZHP4tUT9uq6,42m3eP1JJhtzffal9B136J,2Q3jFbyE61mCjS3SkW4toJ,08XWh5c0BMyD1nKVxxl91z,5ScbulRnixQ2XAdvrPMFjz,50ceCGZ3oD3U5caQV5bP6f,7F9cT6hIRhnFCYP6GKS0tf,3RkNXZvOSMMElmmXztDc94,1cCXT1cErAY6tmIqHbodrt,1kNdtonJXHorsVpWerK8C2,1vbn9fEyw1IYhqgZJdu9ZB,4FIgHqXd4KkOwxrGeLDYM2,1eCFz60zd7mAXgWLapPd9B,0nAZGkBGKQCXyaoSJfRhC1,7sT7kZEYd1MrmzLLIRVZas,4rmVZajAF7PkrCagGPHbqa,28JBD8p18xNuOfyV7Cotdn,6Yj7Zhxt73uvwFFvzQXdxO,7hRlTK3mgFTBEjX7DjqBsI,3N3d4OWbPVxTQVBFqNyykk,1XsRwo2it6QHdV2OiT6IzF,2vy9Ry1TNjCD85TiCbTz0r,3F5CgOj3wFlRv51JsHbxhe,1bDbXMyjaUIooNwFE9wn0N,46s57QULU02Voy0Kup6UEb,34tz0eDhGuFErIuW3q4mPX,0wshkEEcJUQU33RSRBb5dv,7l2nxyx7IkBX5orhkALg0V,2ZL7WZcjuYKi1KUDtp4kCC,0sSRLXxknVTQDStgU1NqpY,4Flfb4fGscN9kXPOduQLrv,7GeTsDIc5ykNB6lORO6Cee,2KLwPaRDOB87XOYAT2fgxh,45pUWUeEWGoSdH6UF162G8,410TZrK18uRjtsTunG14cl,2ZlABhxMMa43COmZ97kKsJ,29YW2xXlo6Pc6M0SBTCXYN,,31bsuKDOzFGzBAoXxtnAJm,6YV2AI87l1n2fzqU8Dyo05,59ZmQR4pwCaa5iM3veM7Cs,2R30S0W4JCM9JaQWlpmeWn,6LFW4dEsLeiGluniXRgVYr,1us5wNgZc0YLT8RQQs2Q7L,6xIsHPRHdbzU6UMVFn4wh8,2uvBprdlMpzeN5Bq0PzMBI,0pdMOh52apEWAS1xELJY7Q,4gQBXN2GBRpemMuxg5y3h9,3nHat22UwPywIevUrXIhy1,5BTu8L170anjdgSohdBkkv,71VKjJjn76sn5Tt8X8Ay8c,7jKNxYzPFGDWEemcRVebLb,7uHF03xE84sQ5PicRNH3yu,4e0uZkMYa8e8HJ5TEUN417,04BF53Rb6LOpDUJG518IqS,1dKXBUKx7oCB2UXlkihNn8,4bF4MxTGnNj8dTW0LZmAx5,3BE3IYsAhqkTiRIR7T7x7M,2DSy4HfDQoBsPPcRSoeM16,6N7CsPNdryWPtG5CTmCHpx,2QThr0NmKP43AbPOrW2cDl,1GZJGEId948OqKmf24ubj5,5Mc8XDfGQCMkOEZm9rS1cE,0ZB5pdrM1leH58IgokDPZM,2Mph2Rvl5kVg0MYtfV60wZ,4ASBfwBwwo7DTT2zq9YSLP,2ut4BOQSqxLpcX5MtPjzYa,5Se32hEA9raeboZerywxka,4u43I0LP2Xf85OAS85eG0R,7DL2F2bueQycqYjqsjHYjG,1F6nHHDJyTHLgDDFj1ZZDt,5aIEFCKhVUM5sKkwOSdFiM,4GqhG9rDuRUoNyDSMJ0Brq,,1YHQQFtKqFSFrqL4cNvstU,3CY3zAjrxKVInh2Lq1QiRb,3FHO87BSOEVAsedSnCTnvz,5Nz7hI3cCOHmMR4vSLJ1An,2xxb5zW09uwbgyLprALi9E,2vjFTjmvpFjFM01cNdG2ik,0o5p5zzRN84q6qVbOVONPM,2u9S9JJ6hTZS3Vf22HOZKg,0NUqi0ps17YpLUC3kgsZq0,2kZoOj1n5vk9BuF0sih58M,578CwfxpfH2HxlENOCHc2n,775a936b2Vzl3fw86FaVat,1mKNJs35ede94bTPWveVOo,6mmPe3Y3SEtYb9HZsHTyrj,2MjQmsRAUArE2GDwjsVew3,55wlsNYqcfiQsHuX8l0jmF,4eE16RJFDKf2WxBTqqfylu,7KGHenqXZofXNm5MKDbT3J,514joG57v4yKTsfQmz7stz,3DK90400cDlV5WUJPraMph,6vjpQIdABqntoe3zPazPec,57rkFdhoKjgkg16fsS4pgg,1ijYk2EYwj0rGqYwtjiAUJ,393OFJFZKIIv66JmJcNm9D,4ygJHbpMGwZknVFaRikdFr,7oDbkGSI3IRzKmhrTiQdID,3cLCA9LSb6UiOeNvTZoaav,7COiiObIVJIdBcW3J43Iy2,73ycOMnODtUc2Ggj6EfCpO,2XcmjSdYqdhFjyWFdbnBaY,6cYGpGmnMeK9qWhRpaZOZ5,3rssNOLucK9fzsRcKonhYu,1xO3PpGchMqMmmF6OEtH5Y,0O6lm9N6qJclxNFHl51nkr,6p0Ai6wRjz9CmjqkhoKOwf,0EsJdOSOrBfTo816lWRW4Q,1AFW3QBDjBmb4EL9gyiYhe,5FMyXeZ0reYloRTiCkPprT,6hFjD546JTuTsUS6GawtVF,4gIzhWC1f98N3NtNlyPfY5,5njYiWKlMfU1HkOyetTRg8,,5dYyoRxPWVaV36XSD49yGS,7ppIKUHCFQGCQny1Se2jLV,02nXNKtNtO04TwnJpQrEWN,,2OrkG4TIWdm5ZhBwpbr3o0,,5kuhuKFtFU0PXLN05ojJRW,2dMzGkWcoH0v8uVCSZN0li,7JzaLbV2HuTp2VPmOuPrqK,2bPrEAsc7qDz5Y8YDhnutq,3HkQz0gJg8AleZI6naFSr4,6PJVq4g9pRxhAWuwbilsYh,4JaYZqFtt2oLy7P7EySyC8,0toSgqpBPzA9DgRS1CWncF,144Gd0gCexzNL8zjvFzwmV,6C4SzqVtIhJm5VVJCO5PVS,4IAWZw00ZI9DLKDjesx86u,67DgVQlvQ0qilSBN1hdkKN,50GVx8sCc1TDKHXumgYqEO,,4haJoBPbPj9QFKNpp9e8kx,3kCwyvhvVTyehIzYN2I0nF,5ry2OE6R2zPQFDO85XkgRb,3aQem4jVGdhtg116TmJnHz,65OVbaJR5O1RmwOQx0875b,4FRW5Nza1Ym91BGV4nFWXI,1qIwin7JMVuX70qN6wD8ww,,3YPEtDvQWStCH8eCq0Fl8Z,1eroCliWpJrEu1V7VSObcO,1560osUcXrnov6yuOjXvc1,4O3nAQfOC9PN5ElMEcAJb9,4jtyUzZm9WLc2AdaJ1dso7,4pc01CAhGKx15PY23uPjHp,5lFDtgWsjRJu8fPOAyJIAK,3lSR267IJfT54p0Gfuw7mi,17Q87zeXgsAi9iQQbMu9v0,4ckuS4Nj4FZ7i3Def3Br8W,3m62bJJXGyQKdR9XyRocnl,6Na5uKk5SsqZimk0hAWo8y,,2SAqBLGA283SUiwJ3xOUVI,7aRCf5cLOFN1U7kvtChY1G,1L0OmJV0LnPDWuHCIGmBV6,3eh51r6rFWAlGQRlHx9QnQ,1wFFFzJ5EsKbBWZriAcubN,,47Sa7pC00F7D5Z0i7HC5la".split(",");
+const SONGS = [];
+for (const [a, list] of CATALOG) for (const raw of list) {
+  const off = raw[0] === "!", [t, f, y] = (off ? raw.slice(1) : raw).split("|");
+  SONGS.push({ id: SONGS.length, a, t, f: f || "", y: +y || ALBUMS[a][1], off, sp: SPOTIFY[SONGS.length] || "" });
+}
+const N = SONGS.length;                       // every id ever used, including songs taken out of play
+const LIVE = SONGS.filter(s => !s.off), NL = LIVE.length;
+
+/* ───────────── Small helpers ───────────── */
+const $ = (s, r) => (r || document).querySelector(s);
+const b36 = n => (n < 36 ? "0" : "") + n.toString(36);
+const rand = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const albumLine = s => s.a === "sg" ? "Single, " + s.y : ALBUMS[s.a][0] + ", " + s.y;
+const longest = t => Math.max(...t.split(/[\s/-]+/).map(w => w.length));
+const setHue = (node, s) => { node.style.setProperty("--h1", ALBUMS[s.a][2]); node.style.setProperty("--h2", ALBUMS[s.a][3]); };
+const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+             set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+             del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ───────────── Vote tallies and the rating maths ───────────── */
+// A run is saved as text: 4 characters per matchup, winner id then loser id, each 2 base-36 digits.
+function encodeRun(run) {
+  let out = "";
+  for (const m of buildRounds(run).flat()) if (m.w != null) out += b36(m.w) + b36(m.w === m.a ? m.b : m.a);
+  return out;
+}
+// A saved string is either a whole run, or (public database) a chunk of a run that ends with ".xx" naming the
+// bracket's winner once the final has been played.
+function tally(runStrings) {
+  const wins = new Uint32Array(N), losses = new Uint32Array(N), champs = new Uint32Array(N), pairs = new Map();
+  let votes = 0, finished = 0;
+  for (const raw of runStrings) {
+    if (typeof raw !== "string") continue;
+    const dot = raw.indexOf("."), s = dot < 0 ? raw : raw.slice(0, dot);
+    const n = Math.min(s.length >> 2, FIELD - 1);
+    let ok = 0, lastW = -1;
+    for (let i = 0; i < n; i++) {
+      const w = parseInt(s.substr(i * 4, 2), 36), l = parseInt(s.substr(i * 4 + 2, 2), 36);
+      if (!(w >= 0 && w < N && l >= 0 && l < N) || w === l || SONGS[w].off || SONGS[l].off) continue;
+      wins[w]++; losses[l]++; votes++; ok++; lastW = w;
+      const key = w * N + l; pairs.set(key, (pairs.get(key) || 0) + 1);
+    }
+    let champ = -1;
+    if (dot >= 0) { const c = parseInt(raw.substr(dot + 1, 2), 36); if (c >= 0 && c < N && !SONGS[c].off) champ = c; }
+    else if (ok === FIELD - 1) champ = lastW;   // the last matchup of a full bracket is its final
+    if (champ >= 0) { finished++; champs[champ]++; }
+  }
+  let covered = 0;
+  for (const s of LIVE) if (wins[s.id] + losses[s.id] > 0) covered++;
+  return { wins, losses, champs, pairs, votes, finished, covered };
+}
+/* Bradley-Terry strengths, fitted by the standard iterative (MM) method.
+   Each song has a strength p; the model says P(i beats j) = p_i / (p_i + p_j).
+   The prior (PRIOR wins and PRIOR losses against a strength-1 song) keeps a song with a 1-0 record from topping the list.
+   Ratings are shown on the Elo scale: 1500 + 400 * log10(p), so 1500 is an average song and a 400-point gap means 10-to-1 odds. */
+function rate(t) {
+  const opp = Array.from({ length: N }, () => []);
+  for (const [key, c] of t.pairs) { const w = Math.floor(key / N), l = key % N; opp[w].push([l, c]); opp[l].push([w, c]); }
+  let p = new Float64Array(N).fill(1);
+  for (let it = 0; it < 500; it++) {
+    const q = new Float64Array(N); let delta = 0;
+    for (let i = 0; i < N; i++) {
+      let den = 2 * PRIOR / (p[i] + 1);
+      for (const [j, c] of opp[i]) den += c / (p[i] + p[j]);
+      q[i] = (t.wins[i] + PRIOR) / den;
+      delta = Math.max(delta, Math.abs(Math.log(q[i] / p[i])));
+    }
+    p = q;
+    if (delta < 1e-7) break;
+  }
+  return LIVE.map(s => ({ s, w: t.wins[s.id], l: t.losses[s.id], c: t.champs[s.id], rating: 1500 + 400 * Math.log10(p[s.id]) }))
+    .sort((x, y) => y.rating - x.rating || (y.w + y.l) - (x.w + x.l) || x.s.t.localeCompare(y.s.t));
+}
+
+/* ───────────── Where votes are kept ─────────────
+   shared   : Claude's database for this page, one document per voter (votes/<their id>)
+   readonly : shared votes can be read, but this visitor isn't allowed to add any
+   firebase : the public vote database set in FIREBASE_DB_URL; anyone can add votes
+   local    : no shared database here, so votes stay in this browser */
+const store = { mode: "pending", db: null, uid: null, owner: false, t: tally([]), loaded: false, stale: false,
+                dirty: {}, flushing: false, timer: 0, unsaved: 0, error: "", ownRuns: 0, raw: [], outbox: [] };
+const LOCAL_KEY = "dsb.localVotes.v1", RUN_KEY = "dsb.run.v1", OUTBOX_KEY = "dsb.outbox.v1", MAX_RUNS = 800;
+
+async function initStore() {
+  if (FIREBASE_DB_URL && !(window.claude && claude.use)) {
+    store.mode = "firebase"; store.outbox = ls.get(OUTBOX_KEY) || [];
+    renderHome(); await fbLoad(); if (store.outbox.length) fbFlush();
+    return;
+  }
+  let db = null, user = null;
+  try { if (window.claude && claude.use) [db, user] = await Promise.all([claude.use("db"), claude.use("user")]); } catch (e) {}
+  if (!db) { store.mode = "local"; store.t = tally(Object.values(ls.get(LOCAL_KEY) || {})); store.loaded = true; renderHome(); flushSoon(0); return; }
+  store.db = db;
+  let can = null;
+  try { if (user) { store.uid = await user.id(); can = await user.can("data.write"); store.owner = !!(await user.isOwner()); } } catch (e) {}
+  store.mode = store.uid && can !== false ? "shared" : "readonly";
+  const slow = setTimeout(() => { store.stale = true; renderHome(); }, 10000);
+  db.collection("votes").onSnapshot(snap => {
+    const runs = [];
+    for (const d of snap.docs) {
+      const r = (d.data() || {}).r;
+      if (!r || typeof r !== "object") continue;
+      const vals = Object.values(r);
+      if (d.id === store.uid) store.ownRuns = vals.length;
+      for (const v of vals.slice(0, MAX_RUNS)) runs.push(v);
+    }
+    store.t = tally(runs); store.loaded = true;
+    if (!snap.metadata.fromCache) { clearTimeout(slow); store.stale = false; }
+    renderHome(); if (state.view === "ranking") renderRanking();
+  }, () => { clearTimeout(slow); store.stale = true; store.loaded = true; renderHome(); });
+  renderHome(); flushSoon(0);
+}
+/* Public database. Votes are written once and never changed: each write is a new entry under v1/runs/<run id>_<n>.
+   Picks are sent when a bracket is finished, when it is dropped for a new one, or when the page is closed.
+   Anything not yet delivered waits in an outbox and is sent again on the next visit. */
+const fbUrl = path => FIREBASE_DB_URL.replace(/\/+$/, "") + "/v1/" + path + ".json";
+function fbRetally() {
+  store.t = tally(store.raw.concat(store.outbox.map(x => x.v)));
+  renderHome(); if (state.view === "ranking") renderRanking();
+}
+async function fbLoad() {
+  const slow = setTimeout(() => { store.stale = true; renderHome(); }, 10000);
+  try {
+    const r = await fetch(fbUrl("runs"));
+    if (!r.ok) throw new Error("http " + r.status);
+    const data = await r.json();
+    store.raw = data && typeof data === "object" ? Object.values(data).filter(v => typeof v === "string") : [];
+    store.loaded = true; store.stale = false;
+  } catch (e) { store.stale = true; }
+  clearTimeout(slow); fbRetally();
+}
+function fbCommit(run, keepalive) {
+  const played = buildRounds(run).flat().filter(m => m.w != null), sent = run.sent || 0;
+  if (played.length <= sent) return;
+  let str = "";
+  for (const m of played.slice(sent)) str += b36(m.w) + b36(m.w === m.a ? m.b : m.a);
+  if (played.length === FIELD - 1) str += "." + b36(played[played.length - 1].w);
+  store.outbox.push({ k: run.id + "_" + sent, v: str }); ls.set(OUTBOX_KEY, store.outbox);
+  run.sent = played.length; if (run === state.run) persistRun();
+  fbFlush(keepalive);
+}
+async function fbFlush(keepalive) {
+  if (store.flushing) return;
+  store.flushing = true;
+  try {
+    while (store.outbox.length) {
+      const item = store.outbox[0];
+      const r = await fetch(fbUrl("runs/" + item.k), { method: "PUT", body: JSON.stringify(item.v), keepalive: !!keepalive });
+      if (r.status === 401 || r.status === 403) {
+        // Refused: either this entry was already saved by an earlier try, or the database isn't accepting votes.
+        const g = await fetch(fbUrl("runs/" + item.k)), saved = g.ok ? await g.json() : null;
+        if (saved === null) { const e = new Error("refused"); e.refused = true; throw e; }
+      } else if (!r.ok) throw new Error("http " + r.status);
+      else store.raw.push(item.v);
+      store.outbox.shift(); ls.set(OUTBOX_KEY, store.outbox);
+    }
+    store.error = "";
+  } catch (e) {
+    store.error = e && e.refused ? "The vote database is refusing new picks, so they aren't being counted yet."
+      : "Your picks haven't been saved yet. They'll be sent again automatically.";
+  } finally { store.flushing = false; renderSaveNote(); fbRetally(); }
+}
+addEventListener("pagehide", () => { if (store.mode === "firebase" && state.run) fbCommit(state.run, true); });
+addEventListener("online", () => { if (store.mode === "firebase" && store.outbox.length) fbFlush(); });
+function saveProgress(run) {
+  if (store.mode !== "firebase") return queueSave(run);
+  if (run.picks.length >= FIELD - 1) fbCommit(run);
+}
+function queueSave(run) {
+  if (store.mode === "readonly" || store.mode === "firebase") return;
+  store.dirty[run.id] = encodeRun(run);
+  store.unsaved++;
+  const finished = run.picks.length >= FIELD - 1;
+  flushSoon(finished || store.unsaved >= 8 ? 0 : 2500);
+}
+function flushSoon(ms) { clearTimeout(store.timer); store.timer = setTimeout(flush, ms); }
+async function flush() {
+  if (store.flushing || store.mode === "pending" || !Object.keys(store.dirty).length) return;
+  store.flushing = true;
+  try {
+    while (Object.keys(store.dirty).length && store.mode !== "readonly") {
+      const batch = store.dirty; store.dirty = {}; store.unsaved = 0;
+      try { await writeBatch(batch); store.error = ""; }
+      catch (e) { for (const k in batch) if (!(k in store.dirty)) store.dirty[k] = batch[k]; throw e; }
+    }
+  } catch (e) {
+    if (e && e.readonly) { store.mode = "readonly"; store.dirty = {}; }
+    else store.error = e && e.code === "quota_exceeded" ? "This page's vote storage is full." : "Your picks aren't saving right now. They'll be sent again after your next pick.";
+  } finally { store.flushing = false; renderSaveNote(); renderHome(); }
+}
+async function writeBatch(batch) {
+  if (store.mode === "local") {
+    const all = Object.assign(ls.get(LOCAL_KEY) || {}, batch);
+    ls.set(LOCAL_KEY, all); store.t = tally(Object.values(all)); return;
+  }
+  if (store.ownRuns >= MAX_RUNS) { const e = new Error("limit"); e.code = "quota_exceeded"; throw e; }
+  const ref = store.db.doc("votes/" + store.uid);
+  try { await ref.update({ r: batch }); return; }
+  catch (e) {
+    if (e && e.code === "unavailable") { await sleep(400 + rand(600)); await ref.update({ r: batch }); return; }
+    if (!e || e.code !== "invalid_argument") throw e;
+  }
+  // update() refuses when the document doesn't exist yet, or when this visitor may not write.
+  const snap = await ref.get();
+  if (snap.exists) { const e = new Error("read only"); e.readonly = true; throw e; }
+  if (snap.metadata && snap.metadata.fromCache) throw new Error("not confirmed yet");
+  try { await ref.set({ v: 1, r: batch }); }
+  catch (e) { if (e && e.code === "invalid_argument") { e.readonly = true; } throw e; }
+}
+addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+
+/* ───────────── Bracket logic ───────────── */
+const state = { view: "home", run: null };
+// Standard seeding order for a 64 bracket: 1 v 64, 32 v 33, ... with seeds 1 and 2 on opposite sides.
+function seedOrder(n) { let o = [1, 2]; while (o.length < n) { const m = o.length * 2 + 1; o = o.flatMap(x => [x, m - x]); } return o; }
+function canTop() { return store.loaded && store.t.covered >= FIELD; }
+function topField() {
+  const best = rate(store.t).filter(x => x.w + x.l > 0).slice(0, FIELD).map(x => x.s.id);
+  return best.length === FIELD ? seedOrder(FIELD).map(seed => best[seed - 1]) : null;
+}
+function newRun(kind) {
+  let field = kind === "top" ? topField() : null;
+  if (!field) {
+    // Random draw, tilted toward songs with the fewest matchups so far so the whole catalog gets covered sooner.
+    kind = "random";
+    const ids = shuffle(LIVE.map(s => s.id));
+    if (store.loaded && store.t.votes > 0) {
+      const games = i => store.t.wins[i] + store.t.losses[i];
+      const byNeed = ids.slice().sort((x, y) => games(x) - games(y));
+      const needy = byNeed.slice(0, FIELD / 2);   // ties fall in random order because ids were shuffled first
+      const taken = new Set(needy);
+      field = needy.concat(ids.filter(i => !taken.has(i)).slice(0, FIELD / 2));
+    } else field = ids.slice(0, FIELD);
+    field = shuffle(field);
+  }
+  return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), kind, field, picks: [], sent: 0 };
+}
+function validRun(r) {
+  return r && typeof r.id === "string" && /^[a-z0-9]{6,24}$/.test(r.id) && Array.isArray(r.field) && r.field.length === FIELD &&
+    r.field.every(i => Number.isInteger(i) && i >= 0 && i < N && !SONGS[i].off) && new Set(r.field).size === FIELD &&
+    (r.sent === undefined || (Number.isInteger(r.sent) && r.sent >= 0 && r.sent <= FIELD - 1)) &&
+    Array.isArray(r.picks) && r.picks.length <= FIELD - 1 && r.picks.every(p => p === 0 || p === 1);
+}
+// rounds[r][m] = {a, b, w, idx}: song ids (null until known), the winner, and the matchup's place in play order
+function buildRounds(run) {
+  let cur = run.field.slice(), k = 0; const rounds = [];
+  while (cur.length > 1) {
+    const ms = [], next = [];
+    for (let i = 0; i < cur.length; i += 2) {
+      const a = cur[i], b = cur[i + 1];
+      const w = a != null && b != null && k < run.picks.length ? (run.picks[k] ? b : a) : null;
+      ms.push({ a, b, w, idx: k++ }); next.push(w);
+    }
+    rounds.push(ms); cur = next;
+  }
+  return rounds;
+}
+function currentMatch(run) {
+  const rounds = buildRounds(run);
+  for (let r = 0; r < rounds.length; r++) for (let m = 0; m < rounds[r].length; m++)
+    if (rounds[r][m].w == null) return { r, m, of: rounds[r].length, a: rounds[r][m].a, b: rounds[r][m].b };
+  return null;
+}
+function persistRun() { if (state.run) ls.set(RUN_KEY, state.run); else ls.del(RUN_KEY); }
+
+/* ───────────── Screens ───────────── */
+function show(view) {
+  state.view = view;
+  for (const id of ["home", "play", "done", "ranking"]) $("#" + id).hidden = id !== view;
+  if (view !== "play" && view !== "done") $("#bracket").hidden = true;
+  $("#choose").hidden = true;
+  scrollTo(0, 0);
+  if (view === "home") renderHome();
+  if (view === "play") renderPlay();
+  if (view === "done") renderDone();
+  if (view === "ranking") renderRanking();
+}
+function route() {
+  if (location.hash === "#ranking") return show("ranking");
+  if (state.view === "ranking" || state.view === "done" || state.view === "play") show("home");
+}
+function unlocked() { return store.loaded && store.t.covered === NL && store.t.votes >= MIN_VOTES; }
+function rankingVisible() { return store.loaded && (PREVIEW_WHILE_LOCKED || unlocked()); }
+
+function renderHome() {
+  const t = store.t, inProgress = state.run && state.run.picks.length < FIELD - 1;
+  for (const n of document.querySelectorAll(".n-songs")) n.textContent = NL;
+  for (const n of document.querySelectorAll(".n-min")) n.textContent = MIN_VOTES.toLocaleString("en-US");
+  $("#btn-start").textContent = inProgress ? "Resume your bracket" : "Start a bracket";
+  $("#btn-new").hidden = !inProgress;
+  if (!store.loaded) {
+    $("#rank-status").textContent = store.stale ? "The vote data can't be reached yet. You can still play." : "Checking the vote count.";
+    return;
+  }
+  $("#m-songs-n").textContent = t.covered + " of " + NL;
+  $("#m-songs").style.width = (100 * t.covered / NL) + "%";
+  $("#m-votes-n").textContent = t.votes.toLocaleString("en-US") + " of " + MIN_VOTES.toLocaleString("en-US");
+  $("#m-votes").style.width = Math.min(100, 100 * t.votes / MIN_VOTES) + "%";
+  const open = unlocked(), show = rankingVisible();
+  const left = NL - t.covered, need = MIN_VOTES - t.votes;
+  $("#rank-status").hidden = open && !store.stale;
+  $("#rank-status").textContent = (open ? "" : (show ? "Early preview. " : "Locked for now. ") +
+    [left > 0 ? left + (left === 1 ? " song still needs" : " songs still need") + " a first vote" : "", need > 0 ? need.toLocaleString("en-US") + " more votes to go" : ""].filter(Boolean).join(" and ") + ".") +
+    (store.stale ? " These numbers may be out of date." : "");
+  $("#btn-ranking").hidden = !show; $("#btn-done-ranking").hidden = !show;
+  renderHomeList(show);
+  const note = $("#mode-note");
+  note.hidden = store.mode === "shared" || store.mode === "firebase" || store.mode === "pending";
+  note.textContent = store.mode === "local" ? "Votes are being kept in this browser only, so these numbers reflect just the picks made here."
+    : store.mode === "readonly" ? "You can play, but your picks won't be added to the shared ranking. Only people the owner has given contributor access can add votes." : "";
+}
+
+// The ranking list in the home panel. Rebuilt only when the tallies change.
+let homeListFor = null;
+function renderHomeList(show) {
+  const list = $("#home-list"), key = String(show);
+  if (homeListFor === store.t && list.dataset.show === key) return;
+  homeListFor = store.t; list.dataset.show = key;
+  const top = list.scrollTop; list.textContent = "";
+  const empty = text => { const li = list.appendChild(document.createElement("li")); li.className = "empty"; li.textContent = text; };
+  if (!show) return empty("The ranking shows up here once every song has a vote.");
+  if (!store.t.votes) return empty("No votes yet. Play a bracket to start the ranking.");
+  rate(store.t).forEach((x, i) => {
+    const s = x.s, li = list.appendChild(document.createElement("li"));
+    if (i < 3) li.className = "top";
+    setHue(li, s);
+    const n = li.appendChild(document.createElement("span")); n.className = "n"; n.textContent = i + 1;
+    li.appendChild(document.createElement("i"));
+    const song = li.appendChild(document.createElement("span"));
+    song.appendChild(document.createElement("b")).textContent = s.t;
+    song.appendChild(document.createElement("small")).textContent = albumLine(s);
+    const r = li.appendChild(document.createElement("span")); r.className = "r"; r.textContent = Math.round(x.rating);
+  });
+  list.scrollTop = top;
+}
+
+function fillSide(side, song) {
+  setHue(side, song);
+  $(".title", side).textContent = song.t;
+  $(".title", side).style.setProperty("--fit", Math.min(13, 140 / longest(song.t)).toFixed(2));
+  $(".feat", side).textContent = song.f;
+  $(".album", side).textContent = albumLine(song);
+  const a = $(".listen", side);
+  a.href = song.sp ? "https://open.spotify.com/track/" + song.sp : "https://open.spotify.com/search/" + encodeURIComponent("Drake " + song.t);
+  a.textContent = song.sp ? "Open in Spotify" : "Find it on Spotify";
+  a.setAttribute("aria-label", (song.sp ? "Open " : "Find ") + song.t + (song.sp ? " in Spotify" : " on Spotify"));
+  $(".pick", side).setAttribute("aria-label", "Pick " + song.t + (song.f ? ", " + song.f : "") + ", from " + albumLine(song));
+}
+let picking = false;
+function renderPlay() {
+  const run = state.run, cur = currentMatch(run);
+  if (!cur) return show("done");
+  const A = $("#side-a"), B = $("#side-b");
+  $("#duel").classList.remove("picked"); A.classList.remove("won", "lost"); B.classList.remove("won", "lost");
+  fillSide(A, SONGS[cur.a]); fillSide(B, SONGS[cur.b]);
+  if (SONGS[cur.a].a === SONGS[cur.b].a) { B.style.setProperty("--h1", ALBUMS[SONGS[cur.b].a][3]); B.style.setProperty("--h2", ALBUMS[SONGS[cur.b].a][2]); }
+  $("#round-name").textContent = ROUNDS[cur.r];
+  $("#round-count").textContent = cur.of > 1 ? "Match " + (cur.m + 1) + " of " + cur.of : "The last matchup";
+  $("#pick-count").textContent = run.picks.length + " of " + (FIELD - 1) + " picks";
+  $("#pick-bar").style.width = (100 * run.picks.length / (FIELD - 1)) + "%";
+  const canUndo = run.picks.length > lockedPicks(run);
+  $("#btn-undo").disabled = !canUndo;
+  $("#btn-undo").style.opacity = canUndo ? 1 : .4;
+  renderSaveNote();
+}
+function renderSaveNote() {
+  const n = $("#save-note");
+  n.hidden = !store.error; n.textContent = store.error;
+}
+function pick(side) {
+  if (picking || state.view !== "play" || !$("#bracket").hidden) return;
+  picking = true;
+  $("#duel").classList.add("picked");
+  $(side ? "#side-b" : "#side-a").classList.add("won");
+  $(side ? "#side-a" : "#side-b").classList.add("lost");
+  setTimeout(() => {
+    state.run.picks.push(side); persistRun(); saveProgress(state.run);
+    picking = false;
+    if (state.run.picks.length >= FIELD - 1) show("done"); else renderPlay();
+  }, reducedMotion() ? 0 : 430);
+}
+// Picks already sent to the public database can't be taken back.
+function lockedPicks(run) { return store.mode === "firebase" ? run.sent || 0 : 0; }
+function undo() {
+  if (picking || !state.run || state.run.picks.length <= lockedPicks(state.run)) return;
+  state.run.picks.pop(); persistRun(); saveProgress(state.run);
+  if (state.view === "done") show("play"); else renderPlay();
+}
+function startRun(fresh) {
+  if (fresh || !state.run || state.run.picks.length >= FIELD - 1) return openChooser();
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  show("play");
+}
+function openChooser() {
+  const ok = canTop();
+  $("#opt-top").disabled = !ok;
+  $("#opt-top-sub").textContent = ok ? "The 64 highest-rated songs in the ranking right now, seeded 1 to 64." : "Opens once at least 64 songs have votes.";
+  $("#choose").hidden = false;
+  (ok ? $("#opt-top") : $("#opt-random")).focus();
+}
+function closeChooser() { $("#choose").hidden = true; }
+function beginRun(kind) {
+  if (store.mode === "firebase" && state.run) fbCommit(state.run);   // send what was played in a bracket being dropped
+  state.run = newRun(kind); persistRun(); closeChooser();
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  show("play");
+}
+
+function renderDone() {
+  const run = state.run, rounds = buildRounds(run), fin = rounds[rounds.length - 1][0];
+  if (fin.w == null) return show("play");
+  const champ = SONGS[fin.w];
+  setHue($("#done"), champ);
+  $("#champ-title").textContent = champ.t;
+  $("#champ-title").style.setProperty("--fit", Math.min(11, 150 / longest(champ.t)).toFixed(2));
+  $("#champ-sub").textContent = (champ.f ? champ.f + ". " : "") + albumLine(champ) + ".";
+  $("#btn-done-ranking").hidden = !rankingVisible();
+}
+
+function renderBracket() {
+  const run = state.run, rounds = buildRounds(run), cur = currentMatch(run), root = $("#bk");
+  root.textContent = "";
+  const row = (id, m) => {
+    const d = document.createElement("div"); d.className = "bk-row";
+    if (id == null) { d.classList.add("tbd"); d.appendChild(document.createElement("span")).textContent = "To be decided"; return d; }
+    const s = SONGS[id]; setHue(d, s);
+    d.appendChild(document.createElement("i"));
+    const sp = d.appendChild(document.createElement("span")); sp.textContent = s.t; sp.title = s.t + " (" + albumLine(s) + ")";
+    if (m && m.w != null) d.classList.add(m.w === id ? "win" : "lose");
+    return d;
+  };
+  const slot = (m, r, i) => {
+    const sl = document.createElement("div"); sl.className = "bk-slot";
+    const box = sl.appendChild(document.createElement("div")); box.className = "bk-match";
+    if (cur && cur.r === r && cur.m === i) { box.classList.add("now"); box.id = "bk-now"; }
+    box.append(row(m.a, m), row(m.b, m));
+    return sl;
+  };
+  const column = (title, cls) => {
+    const col = root.appendChild(document.createElement("div")); col.className = "bk-round " + cls;
+    col.appendChild(document.createElement("h3")).textContent = title;
+    const slots = col.appendChild(document.createElement("div")); slots.className = "bk-slots";
+    return slots;
+  };
+  // One half of the draw. `first` is the position of ms[0] within its round.
+  const side = (ms, r, first, cls) => {
+    const slots = column(ROUNDS[r], cls + (r ? " inner" : ""));
+    if (ms.length === 1) { const sl = slot(ms[0], r, first); sl.classList.add("out"); slots.appendChild(sl); return; }
+    for (let i = 0; i < ms.length; i += 2) {
+      const pair = slots.appendChild(document.createElement("div")); pair.className = "bk-pair";
+      pair.append(slot(ms[i], r, first + i), slot(ms[i + 1], r, first + i + 1));
+    }
+  };
+  const last = rounds.length - 1;
+  for (let r = 0; r < last; r++) side(rounds[r].slice(0, rounds[r].length / 2), r, 0, "left");
+  // Center: the final, with the champion above it
+  const fin = slot(rounds[last][0], last, 0), wrap = document.createElement("div"); wrap.className = "bk-final";
+  const champ = wrap.appendChild(document.createElement("div")); champ.className = "bk-champ";
+  champ.appendChild(document.createElement("p")).textContent = "Top song";
+  const cbox = champ.appendChild(document.createElement("div")); cbox.className = "bk-match";
+  const w = rounds[last][0].w, champRow = row(w, null); if (w != null) champRow.classList.add("win");
+  cbox.appendChild(champRow);
+  wrap.appendChild(fin.firstChild); fin.appendChild(wrap);
+  column(ROUNDS[last], "center").appendChild(fin);
+  for (let r = last - 1; r >= 0; r--) { const half = rounds[r].length / 2; side(rounds[r].slice(half), r, half, "right"); }
+}
+/* Bracket zoom: buttons, + and - keys, ctrl/cmd + scroll wheel, or a two-finger pinch. */
+let bkZoom = 1, zoomChosen = false;
+function fitZoom() {
+  const sc = $("#bk-scroll"), bk = $("#bk");
+  bk.style.zoom = 1;
+  const z = Math.min(1, (sc.clientWidth - 40) / bk.offsetWidth, (sc.clientHeight - 30) / bk.offsetHeight);
+  bk.style.zoom = bkZoom;
+  return z;
+}
+function setZoom(z) {
+  const sc = $("#bk-scroll");
+  z = Math.max(.2, Math.min(1.8, z));
+  const cx = (sc.scrollLeft + sc.clientWidth / 2) / bkZoom, cy = (sc.scrollTop + sc.clientHeight / 2) / bkZoom;
+  bkZoom = z; $("#bk").style.zoom = z;
+  $("#bk-zoom").textContent = Math.round(z * 100) + "%";
+  sc.scrollLeft = cx * z - sc.clientWidth / 2; sc.scrollTop = cy * z - sc.clientHeight / 2;
+}
+function openBracket() {
+  if (!state.run) return;
+  renderBracket();
+  $("#btn-bk-close").textContent = state.view === "done" ? "Back to your top song" : "Back to the matchup";
+  $("#bracket").hidden = false;
+  if (!zoomChosen) setZoom(Math.max(fitZoom(), .45));
+  const now = $("#bk-now") || $(".bk-final"); if (now) now.scrollIntoView({ block: "center", inline: "center" });
+  $("#btn-bk-close").focus();
+}
+function closeBracket() { $("#bracket").hidden = true; (state.view === "done" ? $("#btn-bracket2") : $("#btn-bracket")).focus(); }
+
+function renderRanking() {
+  const open = unlocked(), preview = !open && store.loaded && (PREVIEW_WHILE_LOCKED || store.owner), t = store.t;
+  $("#rk-banner").hidden = !preview;
+  $("#rk-banner").textContent = "Early preview, built from only " + t.votes.toLocaleString("en-US") + " votes so far.";
+  $("#rk-body").hidden = !(open || preview);
+  $("#rk-intro").hidden = open || preview;
+  $("#rk-intro").textContent = !store.loaded ? "Checking the vote count."
+    : "The ranking opens once every song has been voted on at least once and " + MIN_VOTES.toLocaleString("en-US") + " votes are in. Right now " + t.covered + " of " + NL + " songs have a vote and " + t.votes.toLocaleString("en-US") + " votes have been cast. Play a bracket to move it along.";
+  if (!(open || preview)) return;
+  const q = $("#rk-search").value.trim().toLowerCase(), alb = $("#rk-album").value, list = $("#rk-list");
+  list.textContent = "";
+  let shown = 0;
+  rate(t).forEach((x, i) => {
+    const s = x.s;
+    if (alb && s.a !== alb) return;
+    if (q && !(s.t + " " + s.f).toLowerCase().includes(q)) return;
+    shown++;
+    const li = list.appendChild(document.createElement("li")); li.className = "rk-row";
+    if (i < 3 && !q && !alb) li.classList.add("top");
+    if (x.w + x.l < 3) li.classList.add("thin");
+    setHue(li, s);
+    const num = li.appendChild(document.createElement("span")); num.className = "rk-num"; num.textContent = i + 1;
+    li.appendChild(document.createElement("i"));
+    const song = li.appendChild(document.createElement("span")); song.className = "rk-song";
+    song.appendChild(document.createElement("b")).textContent = s.t;
+    song.appendChild(document.createElement("small")).textContent = (s.f ? s.f + " / " : "") + albumLine(s);
+    const r = li.appendChild(document.createElement("span")); r.className = "rk-rate"; r.textContent = Math.round(x.rating);
+    const rec = li.appendChild(document.createElement("span")); rec.className = "rk-rec"; rec.textContent = x.c;
+  });
+  if (!shown) { const p = list.appendChild(document.createElement("li")); p.className = "rk-empty"; p.textContent = "No songs match that search. Clear the search box or pick a different album."; }
+}
+
+/* ───────────── Wiring ───────────── */
+$("#btn-start").addEventListener("click", () => startRun(false));
+$("#btn-new").addEventListener("click", () => startRun(true));
+$("#btn-rk-start").addEventListener("click", () => startRun(false));
+$("#btn-again").addEventListener("click", () => startRun(true));
+$("#btn-quit").addEventListener("click", () => show("home"));
+$("#opt-top").addEventListener("click", () => beginRun("top"));
+$("#opt-random").addEventListener("click", () => beginRun("random"));
+$("#btn-choose-cancel").addEventListener("click", closeChooser);
+$("#btn-undo").addEventListener("click", undo);
+$("#btn-bracket").addEventListener("click", openBracket);
+$("#btn-bracket2").addEventListener("click", openBracket);
+$("#btn-bk-close").addEventListener("click", closeBracket);
+$("#btn-zoom-in").addEventListener("click", () => { zoomChosen = true; setZoom(bkZoom * 1.25); });
+$("#btn-zoom-out").addEventListener("click", () => { zoomChosen = true; setZoom(bkZoom / 1.25); });
+$("#btn-zoom-fit").addEventListener("click", () => { zoomChosen = true; setZoom(fitZoom()); });
+{ const sc = $("#bk-scroll"); let pinch = null;
+  const spread = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  sc.addEventListener("wheel", e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomChosen = true; setZoom(bkZoom * Math.exp(-e.deltaY * .01)); } }, { passive: false });
+  sc.addEventListener("touchstart", e => { if (e.touches.length === 2) pinch = { d: spread(e), z: bkZoom }; }, { passive: true });
+  sc.addEventListener("touchmove", e => { if (pinch && e.touches.length === 2) { e.preventDefault(); zoomChosen = true; setZoom(pinch.z * spread(e) / pinch.d); } }, { passive: false });
+  sc.addEventListener("touchend", () => { pinch = null; });
+}
+$("#btn-done-home").addEventListener("click", e => { e.preventDefault(); if (location.hash) history.replaceState(null, "", location.pathname + location.search); show("home"); });
+for (const b of document.querySelectorAll(".pick")) b.addEventListener("click", () => pick(+b.dataset.side));
+$("#home-list").addEventListener("click", () => { if (rankingVisible()) location.hash = "ranking"; });
+$("#rk-search").addEventListener("input", renderRanking);
+$("#rk-album").addEventListener("change", renderRanking);
+addEventListener("keydown", e => {
+  if (!$("#choose").hidden) { if (e.key === "Escape") closeChooser(); return; }
+  if (!$("#bracket").hidden) {
+    if (e.key === "Escape") closeBracket();
+    if (e.key === "+" || e.key === "=") { zoomChosen = true; setZoom(bkZoom * 1.25); }
+    if (e.key === "-" || e.key === "_") { zoomChosen = true; setZoom(bkZoom / 1.25); }
+    return;
+  }
+  if (state.view !== "play" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); pick(0); }
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); pick(1); }
+});
+addEventListener("hashchange", route);
+{ const sel = $("#rk-album"); for (const [k] of CATALOG) { const o = sel.appendChild(document.createElement("option")); o.value = k; o.textContent = k === "sg" ? "Singles" : ALBUMS[k][0]; } }
+
+function start(saved) {
+  const run = saved && validRun(saved.run) ? saved.run : ls.get(RUN_KEY);
+  if (validRun(run)) state.run = run;
+  const view = saved && saved.view;
+  if (location.hash === "#ranking") show("ranking");
+  else if (state.run && view === "play") show("play");
+  else if (state.run && view === "done" && state.run.picks.length >= FIELD - 1) show("done");
+  else show("home");
+  initStore();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ view: state.view, run: state.run }));
+if (hot && hot.ready) hot.ready(d => start(d || {})); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>
