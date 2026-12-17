@@ -6,6 +6,18 @@
         "$id": {
           ".write": "!data.exists() && newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[0-9a-z.]+$/)"
         }
+      },
+      "posts": {
+        ".read": true,
+        ".indexOn": ["t"],
+        "$id": {
+          ".write": "!data.exists() && newData.hasChildren(['n','f','p','t'])",
+          "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+          "f": { ".validate": "newData.isString() && newData.val().length === 128 && newData.val().matches(/^[0-9a-z]+$/)" },
+          "p": { ".validate": "newData.isString() && newData.val().length === 63 && newData.val().matches(/^[01]+$/)" },
+          "t": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
       }
     }
   }

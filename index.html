@@ -45,6 +45,15 @@ a{color:inherit}
 .hero h1{font:820 3rem/.88 var(--display);font-size:clamp(2.8rem,8.4vw,8.25rem);font-stretch:62%;letter-spacing:-.015em;margin:0;max-width:11ch;text-wrap:balance;color:var(--gold)}
 .hero p{max-width:46ch;font-size:clamp(1.05rem,1.6vw,1.25rem);margin:1.6rem 0 2rem}
 .hero-actions{display:flex;flex-wrap:wrap;gap:.75rem}
+.recent{margin-top:2.25rem;max-width:560px}
+.recent h2{font:italic 600 1.5rem/1 var(--serif);margin:0 0 .75rem}
+.recent-list{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.rb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem 1rem;width:100%;text-align:left;padding:.75rem 1rem;border:1.5px solid var(--line);border-radius:12px;background:rgba(244,238,221,.04);cursor:pointer}
+.rb:hover,.rb:focus-visible{border-color:var(--gold)}
+.rb b{font-weight:700;overflow-wrap:anywhere}
+.rb small{color:var(--ink-soft);font-size:.82rem;white-space:nowrap}
+.rb span{grid-column:1 / -1;color:var(--ink-soft);font-size:.9rem;overflow-wrap:anywhere}
+.recent-empty{color:var(--ink-soft);font-size:.95rem}
 .hero .foot{margin:auto 0 0;padding-top:2.5rem;font-size:.82rem;color:var(--ink-soft);max-width:70ch}
 .panel{display:flex;flex-direction:column;gap:.9rem;min-height:0;position:sticky;top:0;height:100vh;height:100dvh;padding:clamp(16px,2vw,24px);background:var(--card);border-left:1px solid var(--line)}
 .panel-head{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
@@ -80,6 +89,10 @@ a{color:inherit}
         <button class="btn ghost" id="btn-new" type="button" hidden>Start a new one instead</button>
         <a class="btn ghost" id="btn-spotify" href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener">Log in to Spotify to listen</a>
       </div>
+      <section class="recent" id="recent" hidden aria-labelledby="recent-h">
+        <h2 id="recent-h">Recent fan brackets</h2>
+        <ul class="recent-list" id="recent-list"></ul>
+      </section>
       <p class="foot">A fan project, not affiliated with Drake, OVO Sound or Spotify. The catalog covers his albums, mixtapes, EPs, collab albums and lead singles on Spotify through December 2026. Guest features on other artists' songs are left out.</p>
     </header>
     <aside class="panel" aria-labelledby="panel-h">
@@ -106,21 +119,21 @@ a{color:inherit}
 
 <!-- ───────────── Matchup ───────────── -->
 <style>
-#play{height:100%;display:flex;flex-direction:column;background:var(--wall)}
+#play{height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--wall)}
 .play-bar{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding:10px clamp(12px,3vw,28px);background:var(--wall);border-bottom:1px solid var(--line)}
 .round{display:flex;align-items:baseline;gap:.75rem;flex-wrap:wrap}
 .round b{font:italic 600 clamp(1.25rem,2.6vw,1.7rem)/1.1 var(--serif)}
 .round span{color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .play-tools{display:flex;gap:.5rem;flex-wrap:wrap}
 .duel{flex:1;display:flex;min-height:0;position:relative}
-.side{container-type:inline-size;flex:1 1 0;min-width:0;min-height:0;position:relative;display:flex;background-color:var(--wall);transition:flex-grow .42s cubic-bezier(.2,.8,.2,1),background-color .25s,color .25s,opacity .42s}
+.side{container-type:size;flex:1 1 0;min-width:0;min-height:0;position:relative;display:flex;background-color:var(--wall);transition:flex-grow .42s cubic-bezier(.2,.8,.2,1),background-color .25s,color .25s,opacity .42s}
 .side.b{background-color:var(--panel)}
 .side.won{flex-grow:1.8;background-color:var(--gold);color:var(--on-gold)}
 .side.won .album,.side.won .listen{color:var(--on-gold)}
 .side.lost{opacity:.35}
 .pick{all:unset;box-sizing:border-box;flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:.6rem;padding:clamp(20px,5vw,72px);padding-bottom:clamp(56px,8vw,96px)}
 .pick:focus-visible{outline:3px solid var(--ink);outline-offset:-12px}
-.pick .title{font:820 2.6rem/.92 var(--display);font-size:clamp(1.7rem,calc(var(--fit,13)*1cqi),6rem);font-stretch:62%;letter-spacing:-.012em;text-wrap:balance;overflow-wrap:anywhere}
+.pick .title{font:820 2.6rem/.92 var(--display);font-size:clamp(1.3rem,min(calc(var(--fit,13)*1cqi),calc(var(--fith,22)*1cqh)),6rem);font-stretch:62%;letter-spacing:-.012em;text-wrap:balance;overflow-wrap:anywhere}
 .pick:hover .title,.pick:focus-visible .title{color:var(--gold)}
 .side.won .pick .title{color:var(--on-gold)}
 .pick .feat{font-size:clamp(.95rem,1.5vw,1.15rem);font-weight:500}
@@ -132,7 +145,7 @@ a{color:inherit}
 .play-foot .meter-track{flex:1;height:8px;margin:0}
 .play-foot span{font-variant-numeric:tabular-nums;white-space:nowrap}
 #save-note{color:#ff8f8f;font-weight:600}
-@media (max-width:700px){.duel{flex-direction:column}.pick{padding-bottom:52px}.vs{width:52px;height:52px;font-size:1.25rem}}
+@media (max-width:700px){.duel{flex-direction:column}.pick{padding-top:14px;padding-bottom:46px;gap:.35rem}.listen{bottom:12px}.vs{width:52px;height:52px;font-size:1.25rem}.play-bar{padding-top:8px;padding-bottom:8px}.play-tools .btn.small{min-height:34px;padding:0 .7rem;font-size:.85rem}.pick .feat{font-size:.9rem}.pick .album{font-size:1rem}}
 </style>
 <section id="play" class="screen" hidden aria-label="Matchup">
   <div class="play-bar">
@@ -163,16 +176,29 @@ a{color:inherit}
 
 <!-- ───────────── Champion ───────────── -->
 <style>
-#done{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:1.25rem;padding:clamp(24px,6vw,80px);background:radial-gradient(90% 120% at 100% 0%,rgba(226,178,60,.24),transparent 60%),var(--wall)}
+#done{min-height:100%;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:1.25rem;padding:clamp(24px,6vw,80px);background:radial-gradient(90% 120% at 100% 0%,rgba(226,178,60,.24),transparent 60%),var(--wall)}
 #done .lead{font:italic 500 clamp(1.3rem,2.6vw,1.9rem)/1.1 var(--serif);margin:0}
 #done h2{color:var(--gold)}
 #done h2{font:820 3rem/.88 var(--display);font-size:clamp(2.2rem,calc(var(--fit,11)*1vw),9rem);font-stretch:62%;letter-spacing:-.015em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 #done .sub{font-size:1.1rem;margin:0;max-width:60ch}
+.post{display:grid;gap:.5rem;max-width:520px}
+.post label{font-weight:600}
+.post-row{display:flex;flex-wrap:wrap;gap:.6rem}
+.post-row input{flex:1 1 200px;min-width:0;min-height:48px;padding:0 1rem;font-size:1rem;border:1.5px solid rgba(244,238,221,.55);border-radius:999px;background:var(--card)}
+.post-note{margin:0;font-weight:600;max-width:60ch}
 </style>
 <section id="done" class="screen" hidden aria-label="Your top song">
   <p class="lead">Your top song</p>
   <h2 id="champ-title"></h2>
   <p class="sub" id="champ-sub"></p>
+  <form class="post" id="post-form" hidden>
+    <label for="post-name">Name this bracket to post it for other fans</label>
+    <div class="post-row">
+      <input id="post-name" type="text" maxlength="24" placeholder="Bracket name" autocomplete="off" required>
+      <button class="btn" id="btn-post" type="submit">Post bracket</button>
+    </div>
+  </form>
+  <p class="post-note" id="post-note" hidden></p>
   <div class="hero-actions">
     <button class="btn" id="btn-again" type="button">Start another bracket</button>
     <button class="btn ghost" id="btn-bracket2" type="button">View your bracket</button>
@@ -233,7 +259,7 @@ a{color:inherit}
 
 <!-- ───────────── Bracket type ───────────── -->
 <style>
-#choose{position:fixed;inset:0;z-index:20;background:rgba(12,11,9,.9);display:grid;place-items:center;padding:16px;overflow:auto}
+#choose{position:fixed;inset:0;z-index:20;background:var(--wall);display:grid;place-items:center;padding:16px;overflow:auto}
 .choose-box{width:min(760px,100%);display:grid;gap:1.25rem}
 .choose-box h2{font:820 clamp(2.4rem,7vw,4.5rem)/.9 var(--display);font-stretch:62%;margin:0;color:var(--gold)}
 .choose-opts{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
@@ -442,13 +468,13 @@ function rate(t) {
    firebase : the public vote database set in FIREBASE_DB_URL; anyone can add votes
    local    : no shared database here, so votes stay in this browser */
 const store = { mode: "pending", db: null, uid: null, owner: false, t: tally([]), loaded: false, stale: false,
-                dirty: {}, flushing: false, timer: 0, unsaved: 0, error: "", ownRuns: 0, raw: [], outbox: [] };
+                dirty: {}, flushing: false, timer: 0, unsaved: 0, error: "", ownRuns: 0, raw: [], outbox: [], posts: [] };
 const LOCAL_KEY = "dsb.localVotes.v1", RUN_KEY = "dsb.run.v1", OUTBOX_KEY = "dsb.outbox.v1", MAX_RUNS = 800;
 
 async function initStore() {
   if (FIREBASE_DB_URL && !(window.claude && claude.use)) {
     store.mode = "firebase"; store.outbox = ls.get(OUTBOX_KEY) || [];
-    renderHome(); await fbLoad(); if (store.outbox.length) fbFlush();
+    renderHome(); fbLoadPosts(); await fbLoad(); if (store.outbox.length) fbFlush();
     return;
   }
   let db = null, user = null;
@@ -523,6 +549,38 @@ async function fbFlush(keepalive) {
     store.error = e && e.refused ? "The vote database is refusing new picks, so they aren't being counted yet."
       : "Your picks haven't been saved yet. They'll be sent again automatically.";
   } finally { store.flushing = false; renderSaveNote(); fbRetally(); }
+}
+/* Posted brackets live under v1/posts/<run id>: a name, the 64 songs in draw order, the 63 picks, and the time
+   the database received it. Like votes, a post can be added once and never changed. */
+function parsePost(id, v) {
+  if (!v || typeof v.n !== "string" || typeof v.f !== "string" || typeof v.p !== "string") return null;
+  const name = v.n.trim().slice(0, 24);
+  if (!name || v.f.length !== FIELD * 2 || v.p.length !== FIELD - 1 || /[^01]/.test(v.p)) return null;
+  const field = [];
+  for (let i = 0; i < FIELD; i++) field.push(parseInt(v.f.substr(i * 2, 2), 36));
+  const run = { id: "posted", field, picks: Array.from(v.p, Number) };
+  return validRun(run) ? { id, name, t: +v.t || 0, run } : null;
+}
+async function fbLoadPosts() {
+  try {
+    const r = await fetch(fbUrl("posts") + "?orderBy=%22t%22&limitToLast=3");
+    if (!r.ok) throw new Error("http " + r.status);
+    const data = await r.json() || {};
+    store.posts = Object.entries(data).map(([id, v]) => parsePost(id, v)).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 3);
+    store.postsLoaded = true;
+  } catch (e) {}
+  renderRecent();
+}
+async function fbPost(run, name) {
+  const url = fbUrl("posts/" + run.id);
+  const body = { n: name, f: run.field.map(b36).join(""), p: run.picks.join(""), t: { ".sv": "timestamp" } };
+  const r = await fetch(url, { method: "PUT", body: JSON.stringify(body) });
+  if (r.ok) return;
+  if (r.status === 401 || r.status === 403) {   // refused: fine if this bracket was already posted
+    const g = await fetch(url);
+    if (g.ok && (await g.json()) !== null) return;
+  }
+  throw new Error("http " + r.status);
 }
 addEventListener("pagehide", () => { if (store.mode === "firebase" && state.run) fbCommit(state.run, true); });
 addEventListener("online", () => { if (store.mode === "firebase" && store.outbox.length) fbFlush(); });
@@ -634,7 +692,7 @@ function show(view) {
   if (view !== "play" && view !== "done") $("#bracket").hidden = true;
   $("#choose").hidden = true;
   scrollTo(0, 0);
-  if (view === "home") renderHome();
+  if (view === "home") { renderHome(); renderRecent(); }
   if (view === "play") renderPlay();
   if (view === "done") renderDone();
   if (view === "ranking") renderRanking();
@@ -674,6 +732,41 @@ function renderHome() {
     : store.mode === "readonly" ? "You can play, but your picks won't be added to the shared ranking. Only people the owner has given contributor access can add votes." : "";
 }
 
+function timeAgo(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (!t || m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  if (m < 1440) return Math.round(m / 60) + " hr ago";
+  if (m < 43200) { const d = Math.round(m / 1440); return d + (d === 1 ? " day ago" : " days ago"); }
+  return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+function topSongOf(run) { const r = buildRounds(run); return SONGS[r[r.length - 1][0].w]; }
+function renderRecent() {
+  const box = $("#recent"), list = $("#recent-list");
+  box.hidden = store.mode !== "firebase" || !store.postsLoaded;
+  if (box.hidden) return;
+  list.textContent = "";
+  if (!store.posts.length) {
+    const li = list.appendChild(document.createElement("li")); li.className = "recent-empty";
+    li.textContent = "No brackets posted yet. Finish one and you can post yours.";
+    return;
+  }
+  for (const post of store.posts) {
+    const btn = list.appendChild(document.createElement("li")).appendChild(document.createElement("button"));
+    btn.type = "button"; btn.className = "rb";
+    btn.appendChild(document.createElement("b")).textContent = post.name;
+    btn.appendChild(document.createElement("small")).textContent = timeAgo(post.t);
+    btn.appendChild(document.createElement("span")).textContent = "Top song: " + topSongOf(post.run).t;
+    btn.addEventListener("click", () => openBracket(post.run, post.name, "Close"));
+  }
+}
+function renderPostForm() {
+  const run = state.run, can = store.mode === "firebase" && run && run.picks.length >= FIELD - 1;
+  $("#post-form").hidden = !can || !!run.posted;
+  $("#post-note").hidden = !(can && run.posted);
+  if (can && run.posted) $("#post-note").textContent = "Posted. Other fans can open it from Recent fan brackets on the home page.";
+}
+
 // The ranking list in the home panel. Rebuilt only when the tallies change.
 let homeListFor = null;
 function renderHomeList(show) {
@@ -702,6 +795,7 @@ function fillSide(side, song) {
   setHue(side, song);
   $(".title", side).textContent = song.t;
   $(".title", side).style.setProperty("--fit", Math.min(13, 140 / longest(song.t)).toFixed(2));
+  $(".title", side).style.setProperty("--fith", song.t.length > 24 ? 12 : song.t.length > 13 ? 15 : 22);   // shorter panels (phones) cap the title by height too
   $(".feat", side).textContent = song.f;
   $(".album", side).textContent = albumLine(song);
   const a = $(".listen", side);
@@ -779,10 +873,11 @@ function renderDone() {
   $("#champ-title").style.setProperty("--fit", Math.min(11, 150 / longest(champ.t)).toFixed(2));
   $("#champ-sub").textContent = (champ.f ? champ.f + ". " : "") + albumLine(champ) + ".";
   $("#btn-done-ranking").hidden = !rankingVisible();
+  renderPostForm();
 }
 
-function renderBracket() {
-  const run = state.run, rounds = buildRounds(run), cur = currentMatch(run), root = $("#bk");
+function renderBracket(run) {
+  const rounds = buildRounds(run), cur = currentMatch(run), root = $("#bk");
   root.textContent = "";
   const row = (id, m) => {
     const d = document.createElement("div"); d.className = "bk-row";
@@ -845,16 +940,18 @@ function setZoom(z) {
   $("#bk-zoom").textContent = Math.round(z * 100) + "%";
   sc.scrollLeft = cx * z - sc.clientWidth / 2; sc.scrollTop = cy * z - sc.clientHeight / 2;
 }
-function openBracket() {
-  if (!state.run) return;
-  renderBracket();
-  $("#btn-bk-close").textContent = state.view === "done" ? "Back to your top song" : "Back to the matchup";
+function openBracket(run, title, closeLabel) {
+  run = run || state.run;
+  if (!run) return;
+  renderBracket(run);
+  $("#bk-h").textContent = title || "Your bracket";
+  $("#btn-bk-close").textContent = closeLabel || (state.view === "done" ? "Back to your top song" : "Back to the matchup");
   $("#bracket").hidden = false;
   if (!zoomChosen) setZoom(Math.max(fitZoom(), .45));
   const now = $("#bk-now") || $(".bk-final"); if (now) now.scrollIntoView({ block: "center", inline: "center" });
   $("#btn-bk-close").focus();
 }
-function closeBracket() { $("#bracket").hidden = true; (state.view === "done" ? $("#btn-bracket2") : $("#btn-bracket")).focus(); }
+function closeBracket() { $("#bracket").hidden = true; if (state.view === "done") $("#btn-bracket2").focus(); else if (state.view === "play") $("#btn-bracket").focus(); }
 
 function renderRanking() {
   const open = unlocked(), preview = !open && store.loaded && (PREVIEW_WHILE_LOCKED || store.owner), t = store.t;
@@ -898,8 +995,21 @@ $("#opt-top").addEventListener("click", () => beginRun("top"));
 $("#opt-random").addEventListener("click", () => beginRun("random"));
 $("#btn-choose-cancel").addEventListener("click", closeChooser);
 $("#btn-undo").addEventListener("click", undo);
-$("#btn-bracket").addEventListener("click", openBracket);
-$("#btn-bracket2").addEventListener("click", openBracket);
+$("#btn-bracket").addEventListener("click", () => openBracket());
+$("#btn-bracket2").addEventListener("click", () => openBracket());
+$("#post-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const run = state.run, name = $("#post-name").value.trim().slice(0, 24), note = $("#post-note"), btn = $("#btn-post");
+  if (!name || !run || run.posted) return;
+  btn.disabled = true; note.hidden = true;
+  try {
+    await fbPost(run, name);
+    run.posted = true; persistRun(); $("#post-form").reset(); renderPostForm(); fbLoadPosts();
+  } catch (err) {
+    note.hidden = false; note.textContent = "That didn't post. Check your connection and try again.";
+  }
+  btn.disabled = false;
+});
 $("#btn-bk-close").addEventListener("click", closeBracket);
 $("#btn-zoom-in").addEventListener("click", () => { zoomChosen = true; setZoom(bkZoom * 1.25); });
 $("#btn-zoom-out").addEventListener("click", () => { zoomChosen = true; setZoom(bkZoom / 1.25); });
