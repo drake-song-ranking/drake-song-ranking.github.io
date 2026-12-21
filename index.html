@@ -58,9 +58,6 @@ a{color:inherit}
 .panel{display:flex;flex-direction:column;gap:.9rem;min-height:0;position:sticky;top:0;height:100vh;height:100dvh;padding:clamp(16px,2vw,24px);background:var(--card);border-left:1px solid var(--line)}
 .panel-head{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
 .panel-head h2{font:italic 600 1.6rem/1 var(--serif);margin:0}
-.meters{display:grid;gap:.7rem}
-.meter-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-weight:600;font-size:.88rem}
-.meter-head span:last-child{font-variant-numeric:tabular-nums}
 .meter-track{height:8px;border-radius:999px;background:rgba(244,238,221,.13);overflow:hidden;margin-top:.35rem}
 .meter-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--gold-deep),var(--gold));transition:width .6s ease}
 .status{font-size:.88rem;color:var(--ink-soft);margin:0}
@@ -100,17 +97,7 @@ a{color:inherit}
         <h2 id="panel-h">Song ranking</h2>
         <a class="btn ghost small" id="btn-ranking" href="#ranking" hidden>Expand</a>
       </div>
-      <div class="meters">
-        <div>
-          <div class="meter-head"><span>Songs voted on</span><span id="m-songs-n">loading</span></div>
-          <div class="meter-track"><div class="meter-fill" id="m-songs"></div></div>
-        </div>
-        <div>
-          <div class="meter-head"><span>Votes cast</span><span id="m-votes-n">loading</span></div>
-          <div class="meter-track"><div class="meter-fill" id="m-votes"></div></div>
-        </div>
-      </div>
-      <p class="status" id="rank-status">Checking the vote count.</p>
+      <p class="status" id="rank-status" hidden></p>
       <ol class="hl" id="home-list" aria-label="Current song ranking"><li class="empty">Loading the ranking.</li></ol>
       <p class="note" id="mode-note" hidden></p>
     </aside>
@@ -711,13 +698,10 @@ function renderHome() {
   $("#btn-start").textContent = inProgress ? "Resume your bracket" : "Start a bracket";
   $("#btn-new").hidden = !inProgress;
   if (!store.loaded) {
-    $("#rank-status").textContent = store.stale ? "The vote data can't be reached yet. You can still play." : "Checking the vote count.";
+    $("#rank-status").hidden = !store.stale;
+    $("#rank-status").textContent = store.stale ? "The vote data can't be reached yet. You can still play." : "";
     return;
   }
-  $("#m-songs-n").textContent = t.covered + " of " + NL;
-  $("#m-songs").style.width = (100 * t.covered / NL) + "%";
-  $("#m-votes-n").textContent = t.votes.toLocaleString("en-US") + " of " + MIN_VOTES.toLocaleString("en-US");
-  $("#m-votes").style.width = Math.min(100, 100 * t.votes / MIN_VOTES) + "%";
   const open = unlocked(), show = rankingVisible();
   const left = NL - t.covered, need = MIN_VOTES - t.votes;
   $("#rank-status").hidden = open && !store.stale;
