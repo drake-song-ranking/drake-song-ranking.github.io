@@ -61,6 +61,7 @@ a{color:inherit}
 .meter-track{height:8px;border-radius:999px;background:rgba(244,238,221,.13);overflow:hidden;margin-top:.35rem}
 .meter-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--gold-deep),var(--gold));transition:width .6s ease}
 .status{font-size:.88rem;color:var(--ink-soft);margin:0}
+.votes{margin:.35rem 0 0;font-size:.82rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .note{font-size:.82rem;color:var(--ink-soft);margin:0}
 .hl{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow:auto;border-top:1.5px solid var(--gold);cursor:pointer}
 .hl li{display:grid;grid-template-columns:2rem 10px minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.5rem .35rem;border-bottom:1px solid var(--line)}
@@ -94,7 +95,7 @@ a{color:inherit}
     </header>
     <aside class="panel" aria-labelledby="panel-h">
       <div class="panel-head">
-        <h2 id="panel-h">Song ranking</h2>
+        <div><h2 id="panel-h">Song ranking</h2><p class="votes" id="vote-count" hidden></p></div>
         <a class="btn ghost small" id="btn-ranking" href="#ranking" hidden>Expand</a>
       </div>
       <p class="status" id="rank-status" hidden></p>
@@ -702,6 +703,8 @@ function renderHome() {
     $("#rank-status").textContent = store.stale ? "The vote data can't be reached yet. You can still play." : "";
     return;
   }
+  $("#vote-count").hidden = false;
+  $("#vote-count").textContent = t.votes.toLocaleString("en-US") + (t.votes === 1 ? " vote" : " votes");
   const open = unlocked(), show = rankingVisible();
   const left = NL - t.covered, need = MIN_VOTES - t.votes;
   $("#rank-status").hidden = open && !store.stale;
